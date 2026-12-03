@@ -157,3 +157,71 @@
   --surface: --theme(--color-slate-950 inline);
   --surface-muted: --theme(--color-slate-900 inline);
 }
+
+/* ── 문법 강조 (lowlight/highlight.js의 hljs-* 클래스) ─────────────────────────────
+   코드 배경은 두 테마 모두 어둡다(라이트 slate-900, 다크 slate-950). 색은 두 배경 모두에서 4.5:1 이상인 300 단계만 쓴다.
+   글자색만 바꾸고 배경·테두리는 넣지 않는다. 강제 색상 모드에서는 브라우저가 글자색을 CanvasText로 바꾸므로
+   모든 토큰이 같은 색이 되어 그대로 읽힌다. 주석의 기울임처럼 색이 아닌 구분은 남는다. */
+.surface-dark {
+  --code-keyword: --theme(--color-sky-300 inline);
+  --code-string: --theme(--color-emerald-300 inline);
+  --code-number: --theme(--color-amber-300 inline);
+  --code-comment: --theme(--color-slate-400 inline);
+  --code-title: --theme(--color-violet-300 inline);
+  --code-attr: --theme(--color-cyan-300 inline);
+  --code-type: --theme(--color-orange-300 inline);
+  --code-tag: --theme(--color-rose-300 inline);
+  --code-meta: --theme(--color-pink-300 inline);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-operator {
+  color: var(--code-keyword);
+}
+.hljs-string,
+.hljs-addition,
+.hljs-char.escape_ {
+  color: var(--code-string);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--code-number);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.hljs-title,
+.hljs-section {
+  color: var(--code-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: var(--code-attr);
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-title.class_ {
+  color: var(--code-type);
+}
+.hljs-tag,
+.hljs-name,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-deletion {
+  color: var(--code-tag);
+}
+.hljs-meta,
+.hljs-regexp,
+.hljs-link {
+  color: var(--code-meta);
+}

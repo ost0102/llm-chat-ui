@@ -103,7 +103,7 @@ export function AssistantMessage({
       </header>
 
       {/* 첫 글자 전: 생각하는 중. 화면에만 보여 주고 따로 안내하지 않는다(전송 직후 안내 한 번으로 충분). */}
-      {isWaiting ? <ThinkingIndicator /> : text !== '' && <MarkdownRenderer content={text} />}
+      {isWaiting ? <ThinkingIndicator /> : text !== '' && <MarkdownRenderer content={text} isComplete={isFinished} />}
 
       {!isFinished && !isWaiting && <StreamingCursor />}
 
