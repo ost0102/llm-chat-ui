@@ -1,0 +1,24 @@
+import clsx from 'clsx'
+import type { Message } from '../types'
+
+export type NoticeStatus = Extract<Message['status'], 'stopped' | 'error' | 'timeout'>
+
+// 색만으로 구분하지 않도록 항상 제목 글자("중단됨" 등)를 함께 보여 준다. (WCAG 1.4.1)
+const notices: Record<NoticeStatus, { title: string; className: string }> = {
+  stopped: { title: '중단됨', className: 'border-slate-300 bg-slate-50 text-slate-700' },
+  error: { title: '오류', className: 'border-red-300 bg-red-50 text-red-800' },
+  timeout: { title: '시간 초과', className: 'border-amber-300 bg-amber-50 text-amber-900' },
+}
+
+/**
+ * 중단·오류·타임아웃 안내. role="alert"를 쓰지 않는 이유: 같은 내용을 LiveAnnouncer가 이미 알리므로
+ * 여기까지 live region이면 두 번 읽힌다. 이 문단은 나중에 목록을 다시 읽을 때 확인하는 용도다.
+ */
+export function MessageNotice({ status, detail }: { status: NoticeStatus; detail: string }) {
+  const { title, className } = notices[status]
+  return (
+    <p className={clsx('mt-3 rounded-md border px-3 py-2 text-sm', className)}>
+      <span className="font-semibold">{title}:</span> {detail}
+    </p>
+  )
+}

@@ -1,0 +1,83 @@
+import { Children, isValidElement, memo, type ReactNode } from 'react'
+import Markdown, { type Components } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { ScrollRegion } from '../../../components/common/ScrollRegion'
+import { focusRing } from '../../../lib/styles'
+import { CodeBlock } from './CodeBlock'
+
+// ── 원시 HTML을 렌더링하지 않는 근거 (react-markdown 10.1 readme 기준) ─────────────
+// 1. rehypePlugins에 rehype-raw를 넣지 않는다. react-markdown은 rehype-raw가 있을 때만 HTML을 실제 요소로 만들고,
+//    그 외에는 HTML을 이스케이프해 글자 그대로 보여 준다. (<img onerror>도 요소가 아니라 텍스트가 됨)
+// 2. skipHtml은 기본값(false)으로 둔다. true면 HTML을 아예 지워서, 모델이 "<br>"을 설명하는 문장 일부가 사라질 수 있다.
+// 3. urlTransform을 지정하지 않는다. 기본값 defaultUrlTransform이 javascript: 같은 위험한 URL을 비운다.
+// 4. remark-gfm은 표·취소선 같은 문법만 추가하고 HTML 처리에는 관여하지 않는다.
+// 이 동작은 MarkdownRenderer.test.tsx에서 고정한다.
+
+function extractCode(children: ReactNode): { code: string; language: string | null } {
+  const child = Children.toArray(children)[0]
+  if (isValidElement<{ className?: string; children?: ReactNode }>(child)) {
+    const language = /language-([\w-]+)/.exec(child.props.className ?? '')?.[1] ?? null
+    return { code: String(child.props.children ?? '').replace(/\n$/, ''), language }
+  }
+  return { code: '', language: null }
+}
+
+// 메시지 안의 제목은 페이지 제목 구조(h1 페이지, h2 대화 내용, h3 메시지) 아래로 내린다.
+const headingClass = 'mt-4 mb-2 font-semibold text-slate-900'
+
+const components: Components = {
+  h1: ({ children }) => <h4 className={headingClass}>{children}</h4>,
+  h2: ({ children }) => <h5 className={headingClass}>{children}</h5>,
+  h3: ({ children }) => <h6 className={headingClass}>{children}</h6>,
+  h4: ({ children }) => <h6 className={headingClass}>{children}</h6>,
+  h5: ({ children }) => <h6 className={headingClass}>{children}</h6>,
+  h6: ({ children }) => <h6 className={headingClass}>{children}</h6>,
+  p: ({ children }) => <p className="my-3 leading-7 first:mt-0 last:mb-0">{children}</p>,
+  ul: ({ children }) => <ul className="my-3 list-disc space-y-1 pl-6">{children}</ul>,
+  ol: ({ children }) => <ol className="my-3 list-decimal space-y-1 pl-6">{children}</ol>,
+  blockquote: ({ children }) => (
+    <blockquote className="my-3 border-l-4 border-slate-300 pl-4 text-slate-700">{children}</blockquote>
+  ),
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      className={`rounded-sm font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 ${focusRing}`}
+    >
+      {children}
+    </a>
+  ),
+  code: ({ className, children }) => (
+    <code className={className ?? 'rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em] text-slate-900'}>
+      {children}
+    </code>
+  ),
+  pre: ({ children }) => <CodeBlock {...extractCode(children)} />,
+  table: ({ children }) => (
+    <ScrollRegion label="표" className="my-3">
+      <table className="min-w-full border-collapse text-sm">{children}</table>
+    </ScrollRegion>
+  ),
+  // min-w-28 + break-keep: 좁은 화면에서 칸이 한 글자 폭까지 줄어 세로로 끊기는 것을 막는다.
+  // 대신 표가 넘치면 ScrollRegion이 키보드 가로 스크롤을 제공한다.
+  th: ({ children }) => (
+    <th scope="col" className="min-w-28 border border-slate-300 bg-slate-100 px-3 py-2 text-left font-semibold break-keep">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="min-w-28 border border-slate-300 px-3 py-2 align-top break-keep">{children}</td>
+  ),
+}
+
+const remarkPlugins = [remarkGfm]
+
+// 스트리밍 중에는 프레임마다 다시 그려지므로, 같은 텍스트면 파싱을 건너뛰도록 memo로 감싼다.
+export const MarkdownRenderer = memo(function MarkdownRenderer({ content }: { content: string }) {
+  return (
+    <div className="break-words text-slate-900">
+      <Markdown remarkPlugins={remarkPlugins} components={components}>
+        {content}
+      </Markdown>
+    </div>
+  )
+})
