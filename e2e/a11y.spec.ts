@@ -86,7 +86,10 @@ test.describe('화면별 axe 검사 (WCAG 2.2 A·AA 위반 0개)', () => {
 
     // 타임아웃 없이 여전히 생각하는 중이다
     await expect(latestAssistant(page)).toHaveAttribute('aria-busy', 'true')
-    await expect(latestAssistant(page).getByText('생각하는 중…')).toBeVisible()
+    // 경과 시간은 사용자가 보는 글자로 찾는다. 페이지 시간이 50초 넘게 흘렀으니 숫자도 그만큼 올라가 있어야 한다.
+    const elapsedText = latestAssistant(page).getByText(/^생각하는 중 · \d+초$/)
+    await expect(elapsedText).toBeVisible()
+    expect(Number((await elapsedText.textContent())!.match(/(\d+)초/)![1])).toBeGreaterThanOrEqual(45)
     await expect(latestAssistant(page).getByText('시간 초과:')).toHaveCount(0)
     // 생각 중 신호는 스크린리더에 다시 안내하지 않는다 (전송 직후 안내 한 번뿐)
     await expect(page.getByRole('status')).toHaveText('응답을 생성하고 있습니다.')

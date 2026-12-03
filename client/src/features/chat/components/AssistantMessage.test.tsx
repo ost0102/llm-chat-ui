@@ -225,8 +225,9 @@ describe('AssistantMessage: 생각하는 중', () => {
   })
 
   it('점 애니메이션은 장식이라 스크린리더에서 숨기고 동작 줄이기 설정을 따른다', () => {
-    const view = renderMessage(message({ content: '' }))
-    const dots = view.article().querySelector('[data-thinking-indicator] [aria-hidden="true"]')
+    renderMessage(message({ content: '' }))
+    // 사용자가 보는 글자로 표시를 찾고, 그 옆의 장식 점 묶음을 확인한다
+    const dots = screen.getByText('생각하는 중…').parentElement!.querySelector('[aria-hidden="true"]')
 
     expect(dots).not.toBeNull()
     for (const dot of dots!.children) expect(dot.className).toContain('motion-reduce:animate-none')
