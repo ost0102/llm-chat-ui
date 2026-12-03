@@ -1,4 +1,6 @@
 import clsx from 'clsx'
+import { Button } from '../../../components/common/Button'
+import { RefreshIcon } from '../../../components/common/icons'
 import type { Message } from '../types'
 
 export type NoticeStatus = Extract<Message['status'], 'stopped' | 'error' | 'timeout'>
@@ -14,11 +16,29 @@ const notices: Record<NoticeStatus, { title: string; className: string }> = {
  * 중단·오류·타임아웃 안내. role="alert"를 쓰지 않는 이유: 같은 내용을 LiveAnnouncer가 이미 알리므로
  * 여기까지 live region이면 두 번 읽힌다. 이 문단은 나중에 목록을 다시 읽을 때 확인하는 용도다.
  */
-export function MessageNotice({ status, detail }: { status: NoticeStatus; detail: string }) {
+interface MessageNoticeProps {
+  status: NoticeStatus
+  detail: string
+  /** 있으면 "다시 시도" 버튼을 보여 준다 */
+  onRetry?: () => void
+  retryInactive?: boolean
+}
+
+export function MessageNotice({ status, detail, onRetry, retryInactive }: MessageNoticeProps) {
   const { title, className } = notices[status]
   return (
-    <p className={clsx('mt-3 rounded-md border px-3 py-2 text-sm', className)}>
-      <span className="font-semibold">{title}:</span> {detail}
-    </p>
+    <div
+      className={clsx('mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm', className)}
+    >
+      <p>
+        <span className="font-semibold">{title}:</span> {detail}
+      </p>
+      {onRetry && (
+        <Button variant="secondary" size="sm" inactive={retryInactive} onClick={onRetry}>
+          <RefreshIcon />
+          다시 시도
+        </Button>
+      )}
+    </div>
   )
 }

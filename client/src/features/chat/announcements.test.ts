@@ -37,7 +37,7 @@ describe('describeCompletion', () => {
 
   it('완료지만 너무 길면 직접 읽도록 안내한다', () => {
     const { text } = describeCompletion(message({ content: '가'.repeat(MAX_SPOKEN_LENGTH + 1) }))
-    expect(text).toBe('AI 응답이 완료되었습니다. 내용이 길어 대화 목록에서 직접 읽어 주세요.')
+    expect(text).toBe('AI 응답이 완료되었습니다. 내용이 길어 최신 응답으로 이동 버튼으로 처음부터 읽을 수 있습니다.')
   })
 
   it('중단은 polite, 오류·타임아웃은 assertive', () => {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { AnnouncerContext, type Announce } from '../../announcer/AnnouncerContext'
-import type { Message } from '../types'
+import type { Feedback, Message } from '../types'
 import { AssistantMessage } from './AssistantMessage'
 
 const message = (patch: Partial<Message>): Message => ({
@@ -16,20 +16,30 @@ const message = (patch: Partial<Message>): Message => ({
 })
 
 let announce: Mock<Announce>
+let onRegenerate: Mock<() => boolean>
+let onFeedback: Mock<(id: string, feedback: Feedback) => boolean>
 
-function renderMessage(initial: Message) {
-  const view = render(
+interface Options {
+  isLast?: boolean
+  isBusy?: boolean
+}
+
+function renderMessage(initial: Message, initialOptions: Options = {}) {
+  const ui = (m: Message, { isLast = true, isBusy = false }: Options) => (
     <AnnouncerContext value={announce}>
-      <AssistantMessage message={initial} index={1} />
-    </AnnouncerContext>,
+      <AssistantMessage
+        message={m}
+        index={1}
+        isLast={isLast}
+        isBusy={isBusy}
+        onRegenerate={onRegenerate}
+        onFeedback={onFeedback}
+      />
+    </AnnouncerContext>
   )
+  const view = render(ui(initial, initialOptions))
   return {
-    update: (next: Message) =>
-      view.rerender(
-        <AnnouncerContext value={announce}>
-          <AssistantMessage message={next} index={1} />
-        </AnnouncerContext>,
-      ),
+    update: (next: Message, options: Options = {}) => view.rerender(ui(next, options)),
     article: () => screen.getByRole('article'),
   }
 }
@@ -45,6 +55,8 @@ function advanceFrames(count: number) {
 
 beforeEach(() => {
   announce = vi.fn<Announce>()
+  onRegenerate = vi.fn(() => true)
+  onFeedback = vi.fn(() => true)
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'] })
 })
 
@@ -101,5 +113,99 @@ describe('AssistantMessage: 완료 안내와 aria-busy는 화면 출력이 끝�
     advanceFrames(30)
 
     expect(announce).not.toHaveBeenCalled()
+  })
+})
+
+describe('AssistantMessage: 피드백', () => {
+  it('aria-pressed로 상태를 나타내고, 누르면 표시 안내를 한다', () => {
+    renderMessage(message({ content: '답', status: 'complete' }))
+    advanceFrames(5) // 피드백 버튼은 화면 출력이 끝난 뒤에 나타난다
+    const up = screen.getByRole('button', { name: '좋아요' })
+
+    expect(up.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(up)
+
+    expect(onFeedback).toHaveBeenCalledWith('a1', 'up')
+    expect(announce).toHaveBeenLastCalledWith('좋아요를 표시했습니다.')
+  })
+
+  it('이미 눌린 버튼을 다시 누르면 취소 안내를 한다', () => {
+    renderMessage(message({ content: '답', status: 'complete', feedback: 'down' }))
+    advanceFrames(5)
+    const down = screen.getByRole('button', { name: '싫어요' })
+
+    expect(down.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(down)
+
+    expect(announce).toHaveBeenLastCalledWith('싫어요를 취소했습니다.')
+  })
+
+  it('완료되지 않은 응답(중단)에는 피드백 버튼이 없다', () => {
+    renderMessage(message({ content: '일부', status: 'stopped' }))
+
+    expect(screen.queryByRole('group', { name: '응답 평가' })).toBeNull()
+  })
+})
+
+describe('AssistantMessage: 다시 생성', () => {
+  it('마지막 응답에만 보인다', () => {
+    renderMessage(message({ content: '답', status: 'complete' }), { isLast: false })
+
+    expect(screen.queryByRole('button', { name: '다시 생성' })).toBeNull()
+  })
+
+  it('누른 뒤 응답이 다시 생성되는 동안에도 포커스가 버튼에 남고, 버튼은 aria-disabled가 된다', () => {
+    const view = renderMessage(message({ content: '답', status: 'complete' }))
+    const button = screen.getByRole('button', { name: '다시 생성' })
+    button.focus()
+    fireEvent.click(button)
+    expect(onRegenerate).toHaveBeenCalledTimes(1)
+
+    // 리듀서는 같은 id의 메시지를 비우고 streaming으로 바꾼다.
+    view.update(message({ content: '', status: 'streaming' }), { isBusy: true })
+
+    const after = screen.getByRole('button', { name: '다시 생성' })
+    expect(after).toBe(button) // 같은 DOM 요소 (다시 마운트되지 않음)
+    expect(document.activeElement).toBe(button)
+    expect(after.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('응답 중(aria-disabled)에는 눌러도 호출되지 않는다', () => {
+    renderMessage(message({ content: '답', status: 'complete' }), { isBusy: true })
+    fireEvent.click(screen.getByRole('button', { name: '다시 생성' }))
+
+    expect(onRegenerate).not.toHaveBeenCalled()
+  })
+})
+
+describe('AssistantMessage: 오류 안내의 다시 시도', () => {
+  const failed = message({ status: 'error', error: { code: 'STREAM_FAILED', message: '실패' } })
+
+  it('오류 응답에는 다시 생성 대신 다시 시도 버튼이 있다', () => {
+    renderMessage(failed)
+
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '다시 생성' })).toBeNull()
+  })
+
+  it('누르면 포커스가 메시지 article로 옮겨지고, 버튼이 사라진 뒤에도 유지된다', () => {
+    const view = renderMessage(failed)
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+
+    expect(onRegenerate).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(view.article())
+    expect(view.article().getAttribute('tabindex')).toBe('-1')
+
+    view.update(message({ status: 'streaming' }), { isBusy: true })
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull()
+    expect(document.activeElement).toBe(view.article())
+  })
+
+  it('다시 시도가 시작되지 않으면(false) 포커스를 옮기지 않는다', () => {
+    onRegenerate.mockReturnValue(false)
+    const view = renderMessage(failed)
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+
+    expect(document.activeElement).not.toBe(view.article())
   })
 })

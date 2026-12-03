@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render as rtlRender } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { AnnouncerContext } from '../../announcer/AnnouncerContext'
 import { MarkdownRenderer } from './MarkdownRenderer'
 
 afterEach(cleanup)
+
+// 코드 블록의 복사 버튼이 안내(useAnnouncer)를 쓰므로 Provider로 감싼다.
+const render = (ui: ReactNode) => rtlRender(<AnnouncerContext value={() => {}}>{ui}</AnnouncerContext>)
 
 describe('MarkdownRenderer: 원시 HTML', () => {
   it('HTML 태그를 요소로 만들지 않고 글자로 보여 준다', () => {

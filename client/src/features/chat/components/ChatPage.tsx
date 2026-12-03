@@ -1,22 +1,66 @@
 import type { ChatScenario } from '@shared/chat'
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Badge } from '../../../components/common/Badge'
+import { useIsInView } from '../../../hooks/useIsInView'
 import { useAnnouncer } from '../../announcer/AnnouncerContext'
+import { messageDomId, messageTopDomId } from '../domIds'
+import { shouldShowJumpButton } from '../jumpToLatest'
 import { useChat } from '../useChat'
+import { usePrefersReducedMotion } from '../usePrefersReducedMotion'
+import { useStickToBottom } from '../useStickToBottom'
 import { ChatLog } from './ChatLog'
 import { COMPOSER_INPUT_ID, Composer } from './Composer'
+import { JumpToLatestButton } from './JumpToLatestButton'
 import { ScenarioSelect } from './ScenarioSelect'
 
 export function ChatPage() {
   const [scenario, setScenario] = useState<ChatScenario>('normal')
   const chat = useChat({ scenario })
   const announce = useAnnouncer()
+  const stick = useStickToBottom<HTMLElement>()
+  const prefersReducedMotion = usePrefersReducedMotion()
+
+  // 화면 출력까지 끝난 최신 응답의 id (긴 응답이 끝났을 때 이동 버튼을 보여 주기 위해)
+  const [finishedId, setFinishedId] = useState<string | null>(null)
+  const latest = chat.messages.findLast((m) => m.role === 'assistant')
+  const latestTopVisible = useIsInView(latest ? messageTopDomId(latest.id) : null, stick.element)
+  const showJump =
+    latest !== undefined &&
+    shouldShowJumpButton({ latestTopVisible, isPinned: stick.isPinned, latestFinished: finishedId === latest.id })
+
+  const { send, regenerate, setFeedback } = chat
+  const { scrollToBottom } = stick
 
   const handleSend = (content: string) => {
-    const started = chat.send(content)
-    if (started) announce('응답을 생성하고 있습니다.')
+    const started = send(content)
+    if (started) {
+      setFinishedId(null)
+      // 질문을 보내면 읽던 위치와 상관없이 새 대화를 따라간다.
+      scrollToBottom()
+      announce('응답을 생성하고 있습니다.')
+    }
     return started
+  }
+
+  const handleRegenerate = useCallback(() => {
+    const started = regenerate()
+    if (started) {
+      setFinishedId(null)
+      announce('응답을 다시 생성하고 있습니다.')
+    }
+    return started
+  }, [regenerate, announce])
+
+  const handleFinished = useCallback((messageId: string) => setFinishedId(messageId), [])
+
+  // 응답의 처음부터 읽을 수 있게 article 시작 위치로 스크롤하고 포커스를 옮긴다.
+  // 포커스 이동에 따른 기본 스크롤은 막고(preventScroll) 위치는 scrollIntoView로 정한다.
+  const handleJump = () => {
+    if (!latest) return
+    const article = document.getElementById(messageDomId(latest.id))
+    article?.focus({ preventScroll: true })
+    article?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion ? 'auto' : 'smooth' })
   }
 
   return (
@@ -42,7 +86,23 @@ export function ChatPage() {
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
-        <ChatLog messages={chat.messages} className="min-h-0 flex-1 px-4 py-6" />
+        <ChatLog
+          messages={chat.messages}
+          isBusy={chat.isBusy}
+          scrollRef={stick.ref}
+          onRegenerate={handleRegenerate}
+          onFeedback={setFeedback}
+          onFinished={handleFinished}
+          className="min-h-0 flex-1 px-4 py-6"
+        />
+        {/* 목록 위에 띄우지 않고 목록과 입력창 사이에 둔다. 띄우면 아래에 있는 작은 버튼(좋아요 등)에
+            포커스가 갔을 때 이 버튼에 거의 다 가려졌다(375px에서 99% 재현, WCAG 2.2 2.4.11).
+            DOM 순서도 목록 다음·입력창 앞이라 Tab 순서가 자연스럽고, 나타날 때 포커스를 빼앗지 않는다. */}
+        {showJump && (
+          <div className="flex justify-center px-4 pb-2">
+            <JumpToLatestButton onClick={handleJump} />
+          </div>
+        )}
         <div className="border-t border-slate-200 px-4 pt-3 pb-4">
           <Composer isBusy={chat.isBusy} onSend={handleSend} onStop={chat.stop} />
         </div>

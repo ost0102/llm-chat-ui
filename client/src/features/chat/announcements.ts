@@ -31,7 +31,10 @@ export function describeCompletion(message: Message): { text: string; politeness
       const spoken = toSpokenText(message.content)
       if (spoken === '') return { text: 'AI 응답이 비어 있습니다.', politeness: 'polite' }
       if (spoken.length > MAX_SPOKEN_LENGTH) {
-        return { text: 'AI 응답이 완료되었습니다. 내용이 길어 대화 목록에서 직접 읽어 주세요.', politeness: 'polite' }
+        return {
+          text: 'AI 응답이 완료되었습니다. 내용이 길어 최신 응답으로 이동 버튼으로 처음부터 읽을 수 있습니다.',
+          politeness: 'polite',
+        }
       }
       return { text: `AI 응답: ${spoken}`, politeness: 'polite' }
     }

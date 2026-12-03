@@ -1,27 +1,47 @@
 import clsx from 'clsx'
-import { useId } from 'react'
+import { useCallback, useId } from 'react'
 import { useOverflow } from '../../../hooks/useOverflow'
 import { focusRingInset } from '../../../lib/styles'
-import type { Message } from '../types'
+import type { Feedback, Message } from '../types'
 import { AssistantMessage } from './AssistantMessage'
 import { UserMessage } from './UserMessage'
+
+interface ChatLogProps {
+  messages: Message[]
+  isBusy: boolean
+  /** 자동 스크롤(useStickToBottom)이 관찰할 스크롤 컨테이너 ref */
+  scrollRef: (element: HTMLElement | null) => void
+  onRegenerate: () => boolean
+  onFeedback: (messageId: string, feedback: Feedback) => boolean
+  onFinished: (messageId: string) => void
+  className?: string
+}
 
 /**
  * 대화 목록. live region이 아니다(스트리밍 중 글자마다 읽히지 않게). 안내는 LiveAnnouncer가 맡는다.
  * 이 영역이 세로 스크롤 컨테이너라 입력창과 겹치지 않는다. sticky 입력창을 쓰면 포커스된 요소가
  * 입력창 뒤에 가려질 수 있다. (WCAG 2.2 2.4.11)
  */
-export function ChatLog({ messages, className }: { messages: Message[]; className?: string }) {
+export function ChatLog({ messages, isBusy, scrollRef, onRegenerate, onFeedback, onFinished, className }: ChatLogProps) {
   const headingId = useId()
-  const { ref, isOverflowing } = useOverflow<HTMLElement>('y')
+  const { ref: overflowRef, isOverflowing } = useOverflow<HTMLElement>('y')
+  // 두 훅이 같은 요소를 봐야 한다. 매 렌더 새 함수를 만들면 ref가 null→요소로 계속 다시 연결되므로 고정한다.
+  const setRefs = useCallback(
+    (element: HTMLElement | null) => {
+      overflowRef(element)
+      scrollRef(element)
+    },
+    [overflowRef, scrollRef],
+  )
 
   // 메시지 제목 번호: "질문 1", "AI 응답 1"…  제목 목록(NVDA Insert+F7)에서 대화 흐름이 보이게 한다.
   let userCount = 0
   let assistantCount = 0
+  const lastIndex = messages.length - 1
 
   return (
     <section
-      ref={ref}
+      ref={setRefs}
       aria-labelledby={headingId}
       // section에 이름이 있으면 region 랜드마크가 된다. 스크롤이 생기면 키보드로 스크롤할 수 있게 포커스를 받는다.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 컨테이너의 키보드 접근(WCAG 2.1.1)
@@ -35,12 +55,20 @@ export function ChatLog({ messages, className }: { messages: Message[]; classNam
         <p className="py-10 text-center text-slate-600">질문을 입력해 대화를 시작하세요.</p>
       ) : (
         <ol className="flex flex-col gap-6">
-          {messages.map((message) => (
+          {messages.map((message, i) => (
             <li key={message.id} className="flex">
               {message.role === 'user' ? (
                 <UserMessage message={message} index={++userCount} />
               ) : (
-                <AssistantMessage message={message} index={++assistantCount} />
+                <AssistantMessage
+                  message={message}
+                  index={++assistantCount}
+                  isLast={i === lastIndex}
+                  isBusy={isBusy}
+                  onRegenerate={onRegenerate}
+                  onFeedback={onFeedback}
+                  onFinished={onFinished}
+                />
               )}
             </li>
           ))}

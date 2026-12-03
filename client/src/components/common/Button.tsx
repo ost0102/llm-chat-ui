@@ -2,10 +2,12 @@ import clsx from 'clsx'
 import type { ComponentProps, MouseEvent } from 'react'
 import { focusRing } from '../../lib/styles'
 
-type Variant = 'primary' | 'secondary'
+type Variant = 'primary' | 'secondary' | 'ghost'
+type Size = 'md' | 'sm'
 
 export interface ButtonProps extends ComponentProps<'button'> {
   variant?: Variant
+  size?: Size
   /**
    * disabled 대신 쓰는 비활성 상태. aria-disabled만 붙이고 포커스는 유지한다.
    * disabled를 쓰면 버튼이 포커스 순서에서 빠져, 누르려던 키보드 사용자가 위치를 잃는다.
@@ -17,10 +19,25 @@ export interface ButtonProps extends ComponentProps<'button'> {
 const variantClasses: Record<Variant, string> = {
   primary: 'bg-blue-700 text-white hover:bg-blue-800',
   secondary: 'border border-slate-500 bg-white text-slate-900 hover:bg-slate-100',
+  // aria-pressed 상태(토글 버튼)는 속성 선택자라 일반 배경 클래스보다 우선한다.
+  ghost: 'text-slate-700 hover:bg-slate-200 aria-pressed:bg-blue-100 aria-pressed:text-blue-900',
+}
+
+const inactiveClasses: Record<Variant, string> = {
+  primary: 'bg-slate-200 text-slate-600',
+  secondary: 'border border-slate-300 bg-slate-100 text-slate-600',
+  ghost: 'text-slate-500',
+}
+
+// sm도 36px로, WCAG 2.2 대상 크기 최소 기준(2.5.8, 24px)보다 크다.
+const sizeClasses: Record<Size, string> = {
+  md: 'min-h-11 min-w-11 gap-1.5 px-3 text-sm',
+  sm: 'min-h-9 min-w-9 gap-1 px-2 text-xs',
 }
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   inactive = false,
   type = 'button',
   className,
@@ -43,10 +60,11 @@ export function Button({
       aria-disabled={inactive || undefined}
       onClick={handleClick}
       className={clsx(
-        'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold',
+        'inline-flex items-center justify-center rounded-lg font-semibold',
         'transition-colors motion-reduce:transition-none',
+        sizeClasses[size],
         focusRing,
-        inactive ? 'cursor-not-allowed bg-slate-200 text-slate-600' : variantClasses[variant],
+        inactive ? ['cursor-not-allowed', inactiveClasses[variant]] : variantClasses[variant],
         className,
       )}
       {...props}
