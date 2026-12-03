@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useCallback, useId } from 'react'
+import { useCallback, useId, type ReactNode } from 'react'
 import { useOverflow } from '../../../hooks/useOverflow'
 import { focusRingInset } from '../../../lib/styles'
 import type { Feedback, Message } from '../types'
@@ -14,6 +14,8 @@ interface ChatLogProps {
   onRegenerate: () => boolean
   onFeedback: (messageId: string, feedback: Feedback) => boolean
   onFinished: (messageId: string) => void
+  /** 목록 맨 아래(입력창 바로 위)에 붙는 내용. 빈 상태와 대화 중 모두 같은 위치라 상태가 유지된다. */
+  footer?: ReactNode
   className?: string
 }
 
@@ -22,7 +24,16 @@ interface ChatLogProps {
  * 이 영역이 세로 스크롤 컨테이너라 입력창과 겹치지 않는다. sticky 입력창을 쓰면 포커스된 요소가
  * 입력창 뒤에 가려질 수 있다. (WCAG 2.2 2.4.11)
  */
-export function ChatLog({ messages, isBusy, scrollRef, onRegenerate, onFeedback, onFinished, className }: ChatLogProps) {
+export function ChatLog({
+  messages,
+  isBusy,
+  scrollRef,
+  onRegenerate,
+  onFeedback,
+  onFinished,
+  footer,
+  className,
+}: ChatLogProps) {
   const headingId = useId()
   const { ref: overflowRef, isOverflowing } = useOverflow<HTMLElement>('y')
   // 두 훅이 같은 요소를 봐야 한다. 매 렌더 새 함수를 만들면 ref가 null→요소로 계속 다시 연결되므로 고정한다.
@@ -55,7 +66,7 @@ export function ChatLog({ messages, isBusy, scrollRef, onRegenerate, onFeedback,
         대화 내용
       </h2>
       {messages.length === 0 ? (
-        <p className="py-10 text-center text-slate-600">질문을 입력해 대화를 시작하세요.</p>
+        <p className="py-10 text-center text-slate-600">아래 예시 질문을 누르거나 직접 질문을 입력해 대화를 시작하세요.</p>
       ) : (
         <ol className="flex flex-col gap-6">
           {messages.map((message, i) => (
@@ -77,6 +88,7 @@ export function ChatLog({ messages, isBusy, scrollRef, onRegenerate, onFeedback,
           ))}
         </ol>
       )}
+      {footer}
     </section>
   )
 }

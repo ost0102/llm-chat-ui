@@ -11,8 +11,12 @@ import { usePrefersReducedMotion } from '../usePrefersReducedMotion'
 import { useStickToBottom } from '../useStickToBottom'
 import { ChatLog } from './ChatLog'
 import { COMPOSER_INPUT_ID, Composer } from './Composer'
+import { ExampleQuestions } from './ExampleQuestions'
 import { JumpToLatestButton } from './JumpToLatestButton'
 import { ScenarioSelect } from './ScenarioSelect'
+
+const DEMO_NOTICE_ID = 'demo-notice'
+const DEMO_NOTICE = '실제 AI 대신 미리 준비된 답변을 보여 줍니다.'
 
 export function ChatPage() {
   const [scenario, setScenario] = useState<ChatScenario>('normal')
@@ -79,11 +83,18 @@ export function ChatPage() {
 
       {/* short(화면 높이 30rem 이하): 머리글을 한 줄로 줄여 대화 영역을 확보한다. (400% 확대에서 48px → 측정 결과는 보고서 참고) */}
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 short:flex-nowrap short:items-center short:py-1.5">
-        <div className="flex shrink-0 items-center gap-2">
-          <h1 className="text-lg font-bold">AI 채팅</h1>
-          <span className="short:sr-only">
-            <Badge tone="slate">데모 모드</Badge>
-          </span>
+        <div className="min-w-0 shrink-0">
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-bold">AI 채팅</h1>
+            <span className="short:sr-only">
+              <Badge tone="slate">데모 모드</Badge>
+            </span>
+          </div>
+          {/* 데모라는 사실을 화면 처음에 밝힌다. 머리글 바로 다음이라 스크린리더로 위에서부터 읽어도 처음에 들리고,
+              건너뛰기 링크로 입력창에 바로 간 사용자도 입력창 설명(aria-describedby)으로 듣는다. */}
+          <p id={DEMO_NOTICE_ID} className="mt-0.5 text-xs text-slate-600 short:sr-only">
+            {DEMO_NOTICE}
+          </p>
         </div>
         <ScenarioSelect value={scenario} onChange={setScenario} />
       </header>
@@ -96,6 +107,7 @@ export function ChatPage() {
           onRegenerate={handleRegenerate}
           onFeedback={setFeedback}
           onFinished={handleFinished}
+          footer={<ExampleQuestions hasMessages={chat.messages.length > 0} isBusy={chat.isBusy} onPick={handleSend} />}
           className="min-h-0 flex-1 px-4 py-6 short:py-3"
         />
         {/* 목록 위에 띄우지 않고 목록과 입력창 사이에 둔다. 띄우면 아래에 있는 작은 버튼(좋아요 등)에
@@ -113,6 +125,7 @@ export function ChatPage() {
             isBusy={chat.isBusy}
             onSend={handleSend}
             onStop={chat.stop}
+            describedBy={DEMO_NOTICE_ID}
             extraAction={
               showJump && (
                 // Button의 inline-flex와 충돌하지 않도록 래퍼에서 표시 여부를 정한다. (contents: 래퍼 상자 없이 버튼만 배치)

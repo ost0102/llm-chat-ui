@@ -1,5 +1,4 @@
 import type { ChatScenario, ChatStreamEvent } from '../../../shared/chat.js'
-import { MOCK_RESPONSES } from './mockResponses.js'
 
 /**
  * signal이 abort되면 바로 예외로 끝나는 대기. node:timers/promises의 setTimeout과 같은 동작이지만,
@@ -53,23 +52,16 @@ function splitIntoChunks(text: string): string[] {
   return chunks
 }
 
-// 요청마다 다음 응답을 고른다. "다시 생성"을 누르면 다른 응답이 나와서 데모에서 차이가 보인다.
-let nextResponseIndex = 0
-function pickMockResponse(): string {
-  const response = MOCK_RESPONSES[nextResponseIndex % MOCK_RESPONSES.length]!
-  nextResponseIndex++
-  return response
-}
-
 /**
- * 데모 응답을 이벤트 스트림으로 만든다. 실제 API 모드의 toChatEvents와 같은 형태라
+ * 데모 응답을 이벤트 스트림으로 만든다. 무엇을 보낼지(text)는 호출하는 쪽이 정하고(matchDemoQuestion),
+ * 여기서는 시나리오에 따라 어떻게 보낼지(속도, 오류, 멈춤, 생각, 길이 제한)만 정한다. 실제 API 모드의 toChatEvents와 같은 형태라
  * 전송·"생각 중" 신호·중단 처리를 라우트에서 똑같이 할 수 있다.
  * signal이 abort되면 대기 중인 sleep이 곧바로 예외를 던져 스트림이 끝난다.
  */
 export async function* demoEvents(
   scenario: ChatScenario,
   signal: AbortSignal,
-  text: string = pickMockResponse(),
+  text: string,
 ): AsyncGenerator<ChatStreamEvent> {
   const chunks = splitIntoChunks(text)
   const errorAt = Math.floor(chunks.length * ERROR_AT_RATIO)

@@ -28,22 +28,39 @@ test.describe('400% 확대 (1280×1024 → 320×256, WCAG 1.4.10)', () => {
     await page.setViewportSize({ width: 320, height: 256 })
   })
 
-  test('이동 버튼이 없을 때: 대화 영역 기준 이상, 가로 스크롤 없음', async ({ page }, testInfo) => {
-    await mockChatResponse(page, SHORT_ANSWER)
+  // 400%에서 이동 버튼이 없는 상태는 대화 전(예시 질문이 펼쳐진 첫 화면)뿐이다.
+  // 대화가 시작되면 목록 맨 아래의 예시 질문(접힌 상태)이 있어, 한 줄짜리 답이라도 시작 부분이 위로 밀려
+  // 이동 버튼이 나온다(아래 테스트). 예시 질문을 400%에서만 숨기면 저시력 사용자만 기능을 잃으므로(WCAG 1.4.10)
+  // 숨기지 않고, 두 상태 모두 같은 높이 기준을 지키는지 검사한다.
+  test('대화 전 (이동 버튼 없음): 대화 영역 기준 이상, 페이지 스크롤 없음', async ({ page }, testInfo) => {
     await page.goto('/')
-    await sendMessage(page, '질문')
-    await waitForLatestFinished(page)
 
     await expect(jumpButton(page)).toHaveCount(0)
+    await expect(page.getByRole('list', { name: '예시 질문' })).toBeVisible()
     expect(await logHeight(page)).toBeGreaterThanOrEqual(MIN_LOG_HEIGHT_AT_400)
     await expectNoPageScroll(page)
 
     // 화면에서 숨긴 안내도 스크린리더 설명으로는 그대로 연결돼 있다.
     await expect(page.getByLabel('데모 시나리오')).toHaveAccessibleDescription('다음 질문부터 적용됩니다.')
     await expect(page.getByRole('textbox', { name: '메시지 입력' })).toHaveAccessibleDescription(
-      'Enter로 보내기, Shift+Enter로 줄바꿈',
+      '실제 AI 대신 미리 준비된 답변을 보여 줍니다. Enter로 보내기, Shift+Enter로 줄바꿈',
     )
     await expectNoA11yViolations(page, testInfo)
+  })
+
+  test('짧은 답 하나여도 아래의 예시 질문 때문에 시작이 밀리면, 이동 버튼은 입력창 줄에 나오고 대화 영역은 기준 이상', async ({
+    page,
+  }) => {
+    await mockChatResponse(page, SHORT_ANSWER)
+    await page.goto('/')
+    await sendMessage(page, '질문')
+    await waitForLatestFinished(page)
+
+    await expect(page.locator('form').getByRole('button', { name: '최신 응답으로 이동' })).toBeVisible()
+    expect(await logHeight(page)).toBeGreaterThanOrEqual(MIN_LOG_HEIGHT_AT_400)
+    await expectNoPageScroll(page)
+    // 예시 질문은 400%에서도 사라지지 않고 접힌 채로 남아 있다
+    await expect(page.locator('summary', { hasText: '예시 질문' })).toBeVisible()
   })
 
   test('이동 버튼이 보일 때: 버튼은 입력창 줄에 하나만 있고, 대화 영역은 같은 기준 이상', async ({ page }, testInfo) => {
@@ -77,6 +94,7 @@ test('일반 높이에서는 압축 레이아웃이 적용되지 않는다', asy
     await expect(page.getByText('다음 질문부터 적용됩니다.'), `${width}×${height}`).toBeVisible()
     await expect(page.getByText('Enter로 보내기, Shift+Enter로 줄바꿈'), `${width}×${height}`).toBeVisible()
     await expect(page.getByText('데모 모드'), `${width}×${height}`).toBeVisible()
+    await expect(page.getByText('실제 AI 대신 미리 준비된 답변을 보여 줍니다.'), `${width}×${height}`).toBeVisible()
   }
 })
 

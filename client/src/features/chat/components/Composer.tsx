@@ -13,9 +13,11 @@ interface ComposerProps {
   onStop: () => void
   /** 입력창 줄에 함께 놓을 버튼 (낮은 화면의 "최신 응답으로 이동") */
   extraAction?: ReactNode
+  /** 입력창 설명에 함께 연결할 요소 id (예: 데모 모드 안내) */
+  describedBy?: string
 }
 
-export function Composer({ isBusy, onSend, onStop, extraAction }: ComposerProps) {
+export function Composer({ isBusy, onSend, onStop, extraAction, describedBy }: ComposerProps) {
   const [value, setValue] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stopHadFocusRef = useRef(false)
@@ -62,7 +64,7 @@ export function Composer({ isBusy, onSend, onStop, extraAction }: ComposerProps)
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={handleKeyDown}
-          aria-describedby={hintId}
+          aria-describedby={describedBy ? `${describedBy} ${hintId}` : hintId}
           placeholder="질문을 입력하세요"
           rows={2}
           className={clsx(

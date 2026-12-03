@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { DEMO_EXAMPLES } from '../shared/demo'
 import { MOCK_RESPONSES } from '../server/src/demo/mockResponses'
 import {
   expectNoA11yViolations,
@@ -14,7 +15,10 @@ const LONG_RESPONSE = MOCK_RESPONSES[4]!
 test.describe('화면별 axe 검사 (WCAG 2.2 A·AA 위반 0개)', () => {
   test('첫 화면', async ({ page }, testInfo) => {
     await page.goto('/')
-    await expect(page.getByText('질문을 입력해 대화를 시작하세요.')).toBeVisible()
+    await expect(page.getByText('아래 예시 질문을 누르거나 직접 질문을 입력해 대화를 시작하세요.')).toBeVisible()
+    // 데모라는 사실이 머리글 바로 아래에 보이고, 예시 질문이 펼쳐져 있다
+    await expect(page.getByText('실제 AI 대신 미리 준비된 답변을 보여 줍니다.')).toBeVisible()
+    await expect(page.getByRole('list', { name: '예시 질문' }).getByRole('button')).toHaveCount(5)
 
     await expectNoA11yViolations(page, testInfo)
   })
@@ -137,6 +141,46 @@ test.describe('화면별 axe 검사 (WCAG 2.2 A·AA 위반 0개)', () => {
     )
     await expect(page.getByRole('button', { name: '최신 응답으로 이동' })).toBeVisible()
 
+    await expectNoA11yViolations(page, testInfo)
+  })
+})
+
+test.describe('데모 모드: 질문에 맞는 답', () => {
+  test('예시 질문 버튼 → 연결된 답, 목록이 접히고 포커스는 접기 버튼으로', async ({ page }, testInfo) => {
+    await page.goto('/')
+    const focusExample = DEMO_EXAMPLES[0]!
+    // 키보드로 누른다
+    await page.getByRole('button', { name: focusExample.label }).focus()
+    await page.keyboard.press('Enter')
+    await waitForLatestFinished(page)
+
+    // 보낸 질문은 버튼 이름이 아니라 전체 질문이고, 답은 그 질문에 맞는 준비된 답이다
+    await expect(page.locator('main article').first()).toContainText(focusExample.question)
+    await expect(latestAssistant(page)).toContainText(':focus-visible')
+
+    // 대화가 시작되어 목록이 접혔고, 포커스는 사라지지 않고 접기 버튼에 있다
+    const summary = page.locator('summary', { hasText: '예시 질문' })
+    await expect(summary).toBeFocused()
+    await expect(page.getByRole('list', { name: '예시 질문' })).toBeHidden()
+    await expectNoA11yViolations(page, testInfo)
+
+    // 다시 펼쳐서 다른 예시를 고를 수 있다
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: DEMO_EXAMPLES[2]!.label }).click()
+    await waitForLatestFinished(page)
+    await expect(latestAssistant(page)).toContainText('polite')
+  })
+
+  test('관련 없는 질문 → 데모 안내 답변(예시 질문 목록 포함)', async ({ page }, testInfo) => {
+    await page.goto('/')
+    await sendMessage(page, '오늘 날씨 어때?')
+    await waitForLatestFinished(page)
+
+    await expect(latestAssistant(page)).toContainText('데모 모드에서는 예시 질문에 대한 답만 준비되어 있습니다.')
+    // 안내 답변 안의 마크다운 번호 목록
+    const items = latestAssistant(page).locator('ol > li')
+    await expect(items).toHaveCount(DEMO_EXAMPLES.length)
+    await expect(items.first()).toHaveText(DEMO_EXAMPLES[0]!.question)
     await expectNoA11yViolations(page, testInfo)
   })
 })

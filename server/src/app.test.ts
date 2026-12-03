@@ -128,3 +128,36 @@ describe('요청 횟수 제한', () => {
     expect(provider).not.toHaveBeenCalled() // 데모 모드는 제공사를 호출하지 않는다
   })
 })
+
+describe('POST /api/chat (데모 모드): 질문에 맞는 답 고르기', () => {
+  // 데모 스트림은 실제 시간으로 흘러가므로 앞부분만 읽고 끊는다.
+  async function firstText(base: string, question: string, scenario = 'normal') {
+    const client = new AbortController()
+    const res = await fetch(`${base}/api/chat?scenario=${scenario}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: question }] }),
+      signal: client.signal,
+    })
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+    let raw = ''
+    while ((raw.match(/event: delta/g) ?? []).length < 6) raw += (await reader.read()).value ?? ''
+    client.abort()
+    return [...raw.matchAll(/data: \{"text":"([^"]*)"\}/g)].map((m) => m[1]).join('')
+  }
+
+  it('예시 질문에는 연결된 답을, 관련 없는 질문에는 안내 답변을 보낸다', async () => {
+    const base = await start({ demoMode: true, provider: vi.fn<ChatProvider>() })
+
+    expect(await firstText(base, '키보드 포커스 표시는 어떻게 만들어야 하나요?')).toMatch(/^웹 접근성에서/)
+    expect(await firstText(base, 'aria-live의 polite와 assertive는 어떻게 다른가요?')).toMatch(/^`aria-live`의/)
+    expect(await firstText(base, '안녕')).toMatch(/^데모 모드에서는/)
+  })
+
+  it('시나리오(어떻게 보낼지)와 상관없이 같은 질문에는 같은 답(무엇을 보낼지)을 고른다', async () => {
+    const base = await start({ demoMode: true, provider: vi.fn<ChatProvider>() })
+
+    expect(await firstText(base, '키보드 포커스 표시는 어떻게 만들어야 하나요?', 'slow')).toMatch(/^웹 접근성에서/)
+    expect(await firstText(base, '키보드 포커스 표시는 어떻게 만들어야 하나요?', 'length')).toMatch(/^웹 접근성에서/)
+  })
+})

@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express'
 import type { ResponseStreamEvent } from 'openai/resources/responses/responses'
 import type { ChatErrorResponseBody, ChatStreamEvent, ErrorEventData } from '../../../shared/chat.js'
+import { selectDemoResponse } from '../demo/matchDemoQuestion.js'
 import { demoEvents } from '../demo/streamDemo.js'
 import { logUpstreamError, toUserFacingError } from '../openai/mapError.js'
 import type { ChatProvider } from '../openai/provider.js'
@@ -46,7 +47,9 @@ export function createChatRouter({ demoMode, provider, rateLimiter }: ChatRouter
     if (demoMode) {
       const scenario = parseScenario(req.query.scenario)
       if (!scenario.ok) return rejectWithJson(res, 400, { code: 'INVALID_REQUEST', message: scenario.message })
-      events = demoEvents(scenario.value, controller.signal)
+      // 무엇을 보낼지: 마지막 사용자 질문으로 고른다. 어떻게 보낼지: 시나리오가 정한다.
+      const lastQuestion = messages.value.at(-1)?.content ?? ''
+      events = demoEvents(scenario.value, controller.signal, selectDemoResponse(lastQuestion))
       heartbeat = scenario.value !== 'stall'
     } else {
       // ── 실제 API 모드 (데모 시나리오 쿼리는 무시한다) ──
