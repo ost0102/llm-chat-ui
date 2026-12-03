@@ -5,7 +5,7 @@ export function StreamingCursor() {
     <span
       aria-hidden="true"
       data-streaming-cursor
-      className="mt-1 inline-block h-5 w-2 animate-pulse rounded-sm bg-slate-700 motion-reduce:animate-none forced-colors:bg-[CanvasText]"
+      className="mt-1 inline-block h-5 w-2 animate-pulse rounded-sm bg-fg motion-reduce:animate-none forced-colors:bg-[CanvasText]"
     />
   )
 }

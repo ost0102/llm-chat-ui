@@ -69,30 +69,30 @@ export function ChatPage() {
 
   return (
     // 화면 높이를 고정하고 대화 목록만 스크롤한다. 입력창은 항상 아래에 보이고 내용과 겹치지 않는다.
-    <div className="mx-auto flex h-dvh max-w-3xl flex-col bg-white text-slate-900">
+    <div className="mx-auto flex h-dvh max-w-3xl flex-col bg-canvas text-fg">
       <a
         href={`#${COMPOSER_INPUT_ID}`}
         className={clsx(
-          'sr-only rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white',
+          'sr-only rounded-lg bg-accent px-4 py-2 font-semibold text-on-accent',
           'focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         )}
       >
         메시지 입력으로 건너뛰기
       </a>
 
       {/* short(화면 높이 30rem 이하): 머리글을 한 줄로 줄여 대화 영역을 확보한다. (400% 확대에서 48px → 측정 결과는 보고서 참고) */}
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 short:flex-nowrap short:items-center short:py-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-surface px-4 py-3 short:flex-nowrap short:items-center short:py-1.5">
         <div className="min-w-0 shrink-0">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-bold">AI 채팅</h1>
             <span className="short:sr-only">
-              <Badge tone="slate">데모 모드</Badge>
+              <Badge tone="neutral">데모 모드</Badge>
             </span>
           </div>
           {/* 데모라는 사실을 화면 처음에 밝힌다. 머리글 바로 다음이라 스크린리더로 위에서부터 읽어도 처음에 들리고,
               건너뛰기 링크로 입력창에 바로 간 사용자도 입력창 설명(aria-describedby)으로 듣는다. */}
-          <p id={DEMO_NOTICE_ID} className="mt-0.5 text-xs text-slate-600 short:sr-only">
+          <p id={DEMO_NOTICE_ID} className="mt-0.5 text-xs text-fg-muted short:sr-only">
             {DEMO_NOTICE}
           </p>
         </div>
@@ -120,7 +120,7 @@ export function ChatPage() {
             <JumpToLatestButton onClick={handleJump} />
           </div>
         )}
-        <div className="border-t border-slate-200 px-4 pt-3 pb-4 short:py-2">
+        <div className="border-t border-line bg-surface px-4 pt-3 pb-4 short:py-2">
           <Composer
             isBusy={chat.isBusy}
             onSend={handleSend}

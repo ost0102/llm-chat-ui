@@ -8,10 +8,10 @@ export type NoticeStatus = Extract<Message['status'], 'stopped' | 'error' | 'tim
 
 // 색만으로 구분하지 않도록 항상 제목 글자("중단됨" 등)를 함께 보여 준다. (WCAG 1.4.1)
 const notices: Record<NoticeStatus, { title: string; className: string }> = {
-  stopped: { title: '중단됨', className: 'border-slate-300 bg-slate-50 text-slate-700' },
-  error: { title: '오류', className: 'border-red-300 bg-red-50 text-red-800' },
-  timeout: { title: '시간 초과', className: 'border-amber-300 bg-amber-50 text-amber-900' },
-  truncated: { title: '길이 제한', className: 'border-sky-300 bg-sky-50 text-sky-900' },
+  stopped: { title: '중단됨', className: 'border-notice-neutral-line bg-notice-neutral text-on-notice-neutral' },
+  error: { title: '오류', className: 'border-notice-error-line bg-notice-error text-on-notice-error' },
+  timeout: { title: '시간 초과', className: 'border-notice-warning-line bg-notice-warning text-on-notice-warning' },
+  truncated: { title: '길이 제한', className: 'border-notice-info-line bg-notice-info text-on-notice-info' },
 }
 
 /**

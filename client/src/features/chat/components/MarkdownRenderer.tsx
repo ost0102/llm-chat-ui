@@ -23,7 +23,9 @@ function extractCode(children: ReactNode): { code: string; language: string | nu
 }
 
 // 메시지 안의 제목은 페이지 제목 구조(h1 페이지, h2 대화 내용, h3 메시지) 아래로 내린다.
-const headingClass = 'mt-4 mb-2 font-semibold text-slate-900'
+// 줄 길이 제한(약 68ch)과 넉넉한 줄 간격(leading-8)은 글 읽기용 요소에만 건다. 코드 블록·표는 넓게 쓴다.
+const proseWidth = 'max-w-[68ch]'
+const headingClass = `mt-4 mb-2 font-semibold text-fg ${proseWidth}`
 
 const components: Components = {
   h1: ({ children }) => <h4 className={headingClass}>{children}</h4>,
@@ -32,22 +34,22 @@ const components: Components = {
   h4: ({ children }) => <h6 className={headingClass}>{children}</h6>,
   h5: ({ children }) => <h6 className={headingClass}>{children}</h6>,
   h6: ({ children }) => <h6 className={headingClass}>{children}</h6>,
-  p: ({ children }) => <p className="my-3 leading-7 first:mt-0 last:mb-0">{children}</p>,
-  ul: ({ children }) => <ul className="my-3 list-disc space-y-1 pl-6">{children}</ul>,
-  ol: ({ children }) => <ol className="my-3 list-decimal space-y-1 pl-6">{children}</ol>,
+  p: ({ children }) => <p className={`my-3 leading-8 first:mt-0 last:mb-0 ${proseWidth}`}>{children}</p>,
+  ul: ({ children }) => <ul className={`my-3 list-disc space-y-1 pl-6 leading-8 ${proseWidth}`}>{children}</ul>,
+  ol: ({ children }) => <ol className={`my-3 list-decimal space-y-1 pl-6 leading-8 ${proseWidth}`}>{children}</ol>,
   blockquote: ({ children }) => (
-    <blockquote className="my-3 border-l-4 border-slate-300 pl-4 text-slate-700">{children}</blockquote>
+    <blockquote className={`my-3 border-l-4 border-line pl-4 text-fg-muted ${proseWidth}`}>{children}</blockquote>
   ),
   a: ({ href, children }) => (
     <a
       href={href}
-      className={`rounded-sm font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 ${focusRing}`}
+      className={`rounded-sm font-medium text-accent-text underline underline-offset-2 hover:decoration-2 ${focusRing}`}
     >
       {children}
     </a>
   ),
   code: ({ className, children }) => (
-    <code className={className ?? 'rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em] text-slate-900'}>
+    <code className={className ?? 'rounded bg-surface-muted px-1 py-0.5 font-mono text-[0.9em] text-fg'}>
       {children}
     </code>
   ),
@@ -60,12 +62,12 @@ const components: Components = {
   // min-w-28 + break-keep: 좁은 화면에서 칸이 한 글자 폭까지 줄어 세로로 끊기는 것을 막는다.
   // 대신 표가 넘치면 ScrollRegion이 키보드 가로 스크롤을 제공한다.
   th: ({ children }) => (
-    <th scope="col" className="min-w-28 border border-slate-300 bg-slate-100 px-3 py-2 text-left font-semibold break-keep">
+    <th scope="col" className="min-w-28 border border-line bg-surface-muted px-3 py-2 text-left font-semibold break-keep">
       {children}
     </th>
   ),
   td: ({ children }) => (
-    <td className="min-w-28 border border-slate-300 px-3 py-2 align-top break-keep">{children}</td>
+    <td className="min-w-28 border border-line px-3 py-2 align-top break-keep">{children}</td>
   ),
 }
 
@@ -74,7 +76,7 @@ const remarkPlugins = [remarkGfm]
 // 스트리밍 중에는 프레임마다 다시 그려지므로, 같은 텍스트면 파싱을 건너뛰도록 memo로 감싼다.
 export const MarkdownRenderer = memo(function MarkdownRenderer({ content }: { content: string }) {
   return (
-    <div className="break-words text-slate-900">
+    <div className="break-words text-fg">
       <Markdown remarkPlugins={remarkPlugins} components={components}>
         {content}
       </Markdown>

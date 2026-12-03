@@ -5,12 +5,12 @@
  */
 export function ThinkingIndicator() {
   return (
-    <p className="flex items-center gap-2 text-sm text-slate-600" data-thinking-indicator>
+    <p className="flex items-center gap-2 text-sm text-fg-muted" data-thinking-indicator>
       <span aria-hidden="true" className="flex gap-1">
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className="size-1.5 animate-bounce rounded-full bg-slate-500 motion-reduce:animate-none forced-colors:bg-[CanvasText]"
+            className="size-1.5 animate-bounce rounded-full bg-fg-subtle motion-reduce:animate-none forced-colors:bg-[CanvasText]"
             style={{ animationDelay: `${i * 150}ms` }}
           />
         ))}

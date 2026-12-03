@@ -1,14 +1,14 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 
-type Tone = 'violet' | 'slate'
+type Tone = 'accent' | 'neutral'
 
 const toneClasses: Record<Tone, string> = {
-  violet: 'bg-violet-100 text-violet-800',
-  slate: 'bg-slate-100 text-slate-700',
+  accent: 'bg-accent-soft text-on-accent-soft',
+  neutral: 'bg-surface-muted text-fg-muted',
 }
 
-export function Badge({ tone = 'violet', children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({ tone = 'accent', children }: { tone?: Tone; children: ReactNode }) {
   return (
     <span className={clsx('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold', toneClasses[tone])}>
       {children}

@@ -42,11 +42,11 @@ export function ExampleQuestions({ hasMessages, isBusy, onPick }: ExampleQuestio
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="mt-6 rounded-lg border border-slate-200"
+      className="mt-6 rounded-xl border border-line bg-surface"
     >
       <summary
         ref={summaryRef}
-        className={clsx('min-h-11 cursor-pointer rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800', focusRing)}
+        className={clsx('min-h-11 cursor-pointer rounded-xl px-3 py-2.5 text-sm font-semibold text-fg hover:bg-hover', focusRing)}
       >
         예시 질문 {DEMO_EXAMPLES.length}개
       </summary>

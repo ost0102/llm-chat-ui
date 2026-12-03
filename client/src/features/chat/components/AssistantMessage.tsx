@@ -93,7 +93,7 @@ export function AssistantMessage({
       tabIndex={-1}
       aria-labelledby={headingId}
       aria-busy={!isFinished}
-      className={clsx('w-full min-w-0 scroll-mt-4 rounded-lg', focusRing)}
+      className={clsx('w-full min-w-0 scroll-mt-4 rounded-xl border border-line bg-surface p-4', focusRing)}
     >
       <header id={messageTopDomId(message.id)} className="mb-2 flex items-center gap-2">
         <h3 id={headingId} className="sr-only">

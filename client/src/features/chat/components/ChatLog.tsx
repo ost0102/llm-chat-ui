@@ -66,7 +66,7 @@ export function ChatLog({
         대화 내용
       </h2>
       {messages.length === 0 ? (
-        <p className="py-10 text-center text-slate-600">아래 예시 질문을 누르거나 직접 질문을 입력해 대화를 시작하세요.</p>
+        <p className="py-10 text-center text-fg-muted">아래 예시 질문을 누르거나 직접 질문을 입력해 대화를 시작하세요.</p>
       ) : (
         <ol className="flex flex-col gap-6">
           {messages.map((message, i) => (

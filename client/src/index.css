@@ -2,3 +2,109 @@
 
 /* 화면 높이가 낮을 때(브라우저 400% 확대, 가로로 돌린 휴대폰). 고정된 머리글·입력창을 줄여 대화 영역을 확보한다. */
 @custom-variant short (@media (max-height: 30rem));
+
+/*
+ * 의미 단위 색 토큰 (디자인 방향 B "작업대")
+ * 컴포넌트는 팔레트 이름(slate-900 등)이 아니라 역할 이름(text-fg 등)만 쓴다.
+ * 값은 아래 :root의 변수에서 오므로, 다크 테마나 어두운 영역에서는 변수만 바꾸면 된다.
+ * 모든 조합의 명도 대비는 docs와 보고서의 표로 검증한다. (본문 4.5:1, 비텍스트 3:1 이상)
+ */
+@theme inline {
+  --color-canvas: var(--canvas); /* 페이지 바탕 */
+  --color-surface: var(--surface); /* 머리글·입력창·답변 카드 같은 표면 */
+  --color-surface-muted: var(--surface-muted); /* 인라인 코드, 표 머리글 같은 옅은 표면 */
+  --color-fg: var(--fg); /* 본문 글자 */
+  --color-fg-muted: var(--fg-muted); /* 보조 글자 */
+  --color-fg-subtle: var(--fg-subtle); /* placeholder, 비활성 글자 */
+  --color-line: var(--line); /* 장식용 경계선 */
+  --color-line-strong: var(--line-strong); /* 입력창·버튼 테두리 (비텍스트 3:1) */
+  --color-hover: var(--hover); /* 옅은 버튼 hover 배경 */
+  --color-press: var(--press); /* 옅은 버튼 누름 배경 */
+  --color-accent: var(--accent); /* 기본 버튼 배경 */
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+  --color-on-accent: var(--on-accent); /* 기본 버튼 글자 */
+  --color-accent-text: var(--accent-text); /* 링크·강조 글자 */
+  --color-accent-soft: var(--accent-soft); /* 배지·눌린 토글 배경 */
+  --color-on-accent-soft: var(--on-accent-soft);
+  --color-focus: var(--focus); /* 포커스 outline */
+  --color-bubble: var(--bubble); /* 사용자 메시지 */
+  --color-on-bubble: var(--on-bubble);
+  --color-inactive: var(--inactive); /* 비활성 버튼 배경 */
+  --color-on-inactive: var(--on-inactive);
+  --color-notice-neutral: var(--notice-neutral);
+  --color-on-notice-neutral: var(--on-notice-neutral);
+  --color-notice-neutral-line: var(--notice-neutral-line);
+  --color-notice-error: var(--notice-error);
+  --color-on-notice-error: var(--on-notice-error);
+  --color-notice-error-line: var(--notice-error-line);
+  --color-notice-warning: var(--notice-warning);
+  --color-on-notice-warning: var(--on-notice-warning);
+  --color-notice-warning-line: var(--notice-warning-line);
+  --color-notice-info: var(--notice-info);
+  --color-on-notice-info: var(--on-notice-info);
+  --color-notice-info-line: var(--notice-info-line);
+}
+
+/* 라이트 값 */
+:root {
+  --canvas: --theme(--color-slate-50 inline);
+  --surface: --theme(--color-white inline);
+  --surface-muted: --theme(--color-slate-100 inline);
+  --fg: --theme(--color-slate-900 inline);
+  --fg-muted: --theme(--color-slate-600 inline);
+  --fg-subtle: --theme(--color-slate-500 inline);
+  --line: --theme(--color-slate-300 inline);
+  --line-strong: --theme(--color-slate-500 inline);
+  --hover: --theme(--color-slate-200 inline);
+  --press: --theme(--color-slate-300 inline);
+  --accent: --theme(--color-teal-700 inline);
+  --accent-hover: --theme(--color-teal-800 inline);
+  --accent-press: --theme(--color-teal-900 inline);
+  --on-accent: --theme(--color-white inline);
+  --accent-text: --theme(--color-teal-800 inline);
+  --accent-soft: --theme(--color-teal-100 inline);
+  --on-accent-soft: --theme(--color-teal-900 inline);
+  --focus: --theme(--color-teal-700 inline);
+  --bubble: --theme(--color-slate-800 inline);
+  --on-bubble: --theme(--color-slate-50 inline);
+  --inactive: --theme(--color-slate-200 inline);
+  --on-inactive: --theme(--color-slate-600 inline);
+  --notice-neutral: --theme(--color-slate-100 inline);
+  --on-notice-neutral: --theme(--color-slate-700 inline);
+  --notice-neutral-line: --theme(--color-slate-300 inline);
+  --notice-error: --theme(--color-red-50 inline);
+  --on-notice-error: --theme(--color-red-800 inline);
+  --notice-error-line: --theme(--color-red-300 inline);
+  --notice-warning: --theme(--color-amber-50 inline);
+  --on-notice-warning: --theme(--color-amber-900 inline);
+  --notice-warning-line: --theme(--color-amber-300 inline);
+  --notice-info: --theme(--color-sky-50 inline);
+  --on-notice-info: --theme(--color-sky-900 inline);
+  --notice-info-line: --theme(--color-sky-300 inline);
+}
+
+/* 채팅 화면은 가운데 최대 폭 안에만 있으므로, 양옆 여백도 같은 바탕을 쓰도록 문서 전체에 칠한다. */
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--fg);
+  }
+}
+
+/*
+ * 어두운 표면. 라이트 테마에서도 코드 블록은 어두운 배경이라, 그 안에서만 토큰을 어두운 값으로 바꾼다.
+ * 특히 포커스 색을 밝게 바꾸지 않으면 어두운 배경 위 outline 대비가 3:1에 못 미친다.
+ */
+.surface-dark {
+  --surface: --theme(--color-slate-900 inline);
+  --surface-muted: --theme(--color-slate-800 inline);
+  --fg: --theme(--color-slate-100 inline);
+  --fg-muted: --theme(--color-slate-300 inline);
+  --fg-subtle: --theme(--color-slate-400 inline);
+  --line: --theme(--color-slate-700 inline);
+  --line-strong: --theme(--color-slate-500 inline);
+  --hover: --theme(--color-slate-700 inline);
+  --press: --theme(--color-slate-600 inline);
+  --focus: --theme(--color-teal-300 inline);
+}

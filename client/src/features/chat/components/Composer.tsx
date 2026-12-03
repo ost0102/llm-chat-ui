@@ -69,7 +69,7 @@ export function Composer({ isBusy, onSend, onStop, extraAction, describedBy }: C
           rows={2}
           className={clsx(
             // field-sizing-content: 입력한 줄 수만큼 높이가 늘어난다(지원 안 하는 브라우저는 rows=2 고정).
-            'field-sizing-content max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-slate-500 bg-white px-3 py-2.5 text-slate-900 placeholder:text-slate-500',
+            'field-sizing-content max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-fg placeholder:text-fg-subtle',
             focusRing,
           )}
         />
@@ -93,7 +93,7 @@ export function Composer({ isBusy, onSend, onStop, extraAction, describedBy }: C
         <IconButton type="submit" icon={<SendIcon />} label="보내기" labelVisibility="responsive" inactive={!canSend} />
       </div>
       {/* 낮은 화면에서는 화면에서만 숨긴다. aria-describedby 설명으로는 계속 읽힌다. */}
-      <p id={hintId} className="text-xs text-slate-600 short:sr-only">
+      <p id={hintId} className="text-xs text-fg-muted short:sr-only">
         Enter로 보내기, Shift+Enter로 줄바꿈
       </p>
     </form>
