@@ -1,0 +1,5 @@
+{
+  "name": "llm-chat-ui-shared",
+  "private": true,
+  "type": "module"
+}
