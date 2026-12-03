@@ -144,3 +144,55 @@ test('응답 5개 이상 쌓여도 어떤 화면 크기에서든 페이지 자�
     expect(await chatLog(page).evaluate((el) => el.scrollHeight > el.clientHeight), `${width}×${height} 목록 스크롤`).toBe(true)
   }
 })
+
+// 답변 본문은 한글을 띄어쓰기에서만 줄바꿈하되(break-keep), 띄어쓰기 없는 긴 문자열은 강제로 줄을 바꿔
+// 좁은 화면에서도 넘치지 않아야 한다. 긴 URL·긴 인라인 코드·긴 영어 이름을 문단·목록·표 칸에 넣는다.
+const LONG_STRINGS_ANSWER = [
+  '자세한 내용은 https://developer.mozilla.org/ko/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live?utm_source=very-long-tracking-parameter-value 문서를 참고하세요.',
+  '설정 이름은 `experimentalStreamingResponseRenderingConfigurationOptionWithFallback`이고, 컴포넌트 이름은 SuperLongAccessibleStreamingMarkdownRendererComponentName입니다.',
+  '',
+  '- 목록 안의 긴 주소: https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  '- 목록 안의 긴 코드: `useStreamingAccessibleMarkdownRendererWithKeyboardScrollableRegions`',
+  '',
+  '| 항목 | 값 |',
+  '| --- | --- |',
+  '| 주소 | https://example.com/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb |',
+  '| 코드 | `anotherExtremelyLongIdentifierNameWithoutAnySpacesInIt` |',
+  '',
+  '```ts',
+  'const 코드블록은_줄바꿈하지_않고_가로로_스크롤한다 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+  '```',
+].join('\n')
+
+test('긴 URL·긴 인라인 코드가 있어도 375px·400%에서 가로로 넘치지 않는다 (본문 break-keep + 강제 줄바꿈)', async ({ page }) => {
+  await mockChatResponse(page, LONG_STRINGS_ANSWER)
+
+  for (const [width, height] of [
+    [375, 740],
+    [320, 256],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await sendMessage(page, '긴 문자열')
+    await waitForLatestFinished(page)
+
+    await expectNoPageScroll(page, `${width}×${height}`)
+    const answer = page.locator('main article[id^="message-"]').last()
+    const report = await answer.evaluate((article) => {
+      const textBlocks = [...article.querySelectorAll('p, li, th, td')]
+      return {
+        // 자기 폭을 넘는 본문 요소 (1px 반올림 오차 허용)
+        overflowing: textBlocks
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => `${el.tagName.toLowerCase()}: ${el.textContent?.slice(0, 30)}`),
+        notKeepAll: textBlocks.filter((el) => getComputedStyle(el).wordBreak !== 'keep-all').map((el) => el.tagName),
+        articleOverflow: article.scrollWidth - article.clientWidth,
+        codeWordBreak: getComputedStyle(article.querySelector('pre')!).wordBreak,
+      }
+    })
+    expect(report.overflowing, `${width}×${height} 넘친 본문 요소`).toEqual([])
+    expect(report.notKeepAll, `${width}×${height} keep-all이 아닌 본문 요소`).toEqual([])
+    expect(report.articleOverflow, `${width}×${height} 답변 카드 넘침`).toBe(0)
+    expect(report.codeWordBreak, '코드 블록은 적용 대상이 아니다').not.toBe('keep-all')
+  }
+})

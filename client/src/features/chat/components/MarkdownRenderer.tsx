@@ -25,6 +25,11 @@ function extractCode(children: ReactNode): { code: string; language: string | nu
 // 메시지 안의 제목은 페이지 제목 구조(h1 페이지, h2 대화 내용, h3 메시지) 아래로 내린다.
 // 줄 길이 제한(약 68ch)과 넉넉한 줄 간격(leading-8)은 글 읽기용 요소에만 건다. 코드 블록·표는 넓게 쓴다.
 const proseWidth = 'max-w-[68ch]'
+// 한글 줄바꿈: 낱말 중간이 아니라 띄어쓰기에서만 바꾼다(break-keep).
+// 다만 띄어쓰기 없는 긴 문자열(URL, 인라인 코드, 긴 영어 이름)은 그러면 넘치므로, 한 줄에 안 들어갈 때만
+// 아무 곳에서나 강제로 바꾼다(wrap-anywhere = overflow-wrap: anywhere). break-word와 달리 최소 폭 계산에도
+// 반영되어 표 칸이 긴 URL 때문에 넓어지지 않는다. 코드 블록(pre)에는 걸지 않는다(가로 스크롤로 원문 유지).
+const proseWrap = 'break-keep wrap-anywhere'
 const headingClass = `mt-4 mb-2 font-semibold text-fg ${proseWidth}`
 
 const components: Components = {
@@ -34,9 +39,9 @@ const components: Components = {
   h4: ({ children }) => <h6 className={headingClass}>{children}</h6>,
   h5: ({ children }) => <h6 className={headingClass}>{children}</h6>,
   h6: ({ children }) => <h6 className={headingClass}>{children}</h6>,
-  p: ({ children }) => <p className={`my-3 leading-8 first:mt-0 last:mb-0 ${proseWidth}`}>{children}</p>,
-  ul: ({ children }) => <ul className={`my-3 list-disc space-y-1 pl-6 leading-8 ${proseWidth}`}>{children}</ul>,
-  ol: ({ children }) => <ol className={`my-3 list-decimal space-y-1 pl-6 leading-8 ${proseWidth}`}>{children}</ol>,
+  p: ({ children }) => <p className={`my-3 leading-8 first:mt-0 last:mb-0 ${proseWidth} ${proseWrap}`}>{children}</p>,
+  ul: ({ children }) => <ul className={`my-3 list-disc space-y-1 pl-6 leading-8 ${proseWidth} ${proseWrap}`}>{children}</ul>,
+  ol: ({ children }) => <ol className={`my-3 list-decimal space-y-1 pl-6 leading-8 ${proseWidth} ${proseWrap}`}>{children}</ol>,
   blockquote: ({ children }) => (
     <blockquote className={`my-3 border-l-4 border-line pl-4 text-fg-muted ${proseWidth}`}>{children}</blockquote>
   ),
@@ -60,14 +65,14 @@ const components: Components = {
     </ScrollRegion>
   ),
   // min-w-28 + break-keep: 좁은 화면에서 칸이 한 글자 폭까지 줄어 세로로 끊기는 것을 막는다.
-  // 대신 표가 넘치면 ScrollRegion이 키보드 가로 스크롤을 제공한다.
+  // wrap-anywhere: 칸 안의 긴 URL·코드는 강제로 줄을 바꾼다. 그래도 표가 넘치면 ScrollRegion이 키보드 가로 스크롤을 제공한다.
   th: ({ children }) => (
-    <th scope="col" className="min-w-28 border border-line bg-surface-muted px-3 py-2 text-left font-semibold break-keep">
+    <th scope="col" className="min-w-28 border border-line bg-surface-muted px-3 py-2 text-left font-semibold break-keep wrap-anywhere">
       {children}
     </th>
   ),
   td: ({ children }) => (
-    <td className="min-w-28 border border-line px-3 py-2 align-top break-keep">{children}</td>
+    <td className="min-w-28 border border-line px-3 py-2 align-top break-keep wrap-anywhere">{children}</td>
   ),
 }
 
@@ -76,7 +81,7 @@ const remarkPlugins = [remarkGfm]
 // 스트리밍 중에는 프레임마다 다시 그려지므로, 같은 텍스트면 파싱을 건너뛰도록 memo로 감싼다.
 export const MarkdownRenderer = memo(function MarkdownRenderer({ content }: { content: string }) {
   return (
-    <div className="break-words text-fg">
+    <div className="text-fg">
       <Markdown remarkPlugins={remarkPlugins} components={components}>
         {content}
       </Markdown>
