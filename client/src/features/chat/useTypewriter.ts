@@ -40,7 +40,9 @@ export function useTypewriter(source: string, { isComplete, skipAnimation = fals
   const instant = skipAnimation || prefersReducedMotion
 
   const [prevSource, setPrevSource] = useState(source)
-  const [revealed, setRevealed] = useState(0)
+  // 이미 완료된 메시지로 마운트되면(목록 다시 그리기, 나중에 대화 복원 등) 애니메이션 없이 전체를 보여 준다.
+  // 스트리밍 중에 마운트된 메시지만 처음부터 한 글자씩 출력한다.
+  const [revealed, setRevealed] = useState(() => (isComplete ? source.length : 0))
   // 렌더 중 이전 값과 비교해 상태를 맞추는 React 공식 패턴(effect보다 한 번 덜 렌더링된다).
   if (source !== prevSource) {
     setPrevSource(source)
