@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { useCallback, useState } from 'react'
 import { Badge } from '../../../components/common/Badge'
 import { useIsInView } from '../../../hooks/useIsInView'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { useAnnouncer } from '../../announcer/AnnouncerContext'
 import { messageDomId, messageTopDomId } from '../domIds'
 import { shouldShowJumpButton } from '../jumpToLatest'
@@ -14,6 +15,8 @@ import { COMPOSER_INPUT_ID, Composer } from './Composer'
 import { ExampleQuestions } from './ExampleQuestions'
 import { JumpToLatestButton } from './JumpToLatestButton'
 import { ScenarioSelect } from './ScenarioSelect'
+import { ThemeSwitcher } from '../../theme/ThemeSwitcher'
+import { useTheme } from '../../theme/useTheme'
 
 const DEMO_NOTICE_ID = 'demo-notice'
 const DEMO_NOTICE = '실제 AI 대신 미리 준비된 답변을 보여 줍니다.'
@@ -24,6 +27,11 @@ export function ChatPage() {
   const announce = useAnnouncer()
   const stick = useStickToBottom<HTMLElement>()
   const prefersReducedMotion = usePrefersReducedMotion()
+  const theme = useTheme()
+  // index.css의 short 변형과 같은 기준. 400% 확대처럼 낮은 화면에서는 테마 전환이 머리글 한 줄에 들어가지 않는다
+  // (320px 폭에서 79px 넘침 측정). 숨기지 않고 대화 목록 맨 위로 옮긴다. 라디오 그룹은 한 곳에만 렌더링한다.
+  const isShort = useMediaQuery('(max-height: 30rem)')
+  const themeSwitcher = <ThemeSwitcher preference={theme.preference} onChange={theme.setPreference} />
 
   // 화면 출력까지 끝난 최신 응답의 id (긴 응답이 끝났을 때 이동 버튼을 보여 주기 위해)
   const [finishedId, setFinishedId] = useState<string | null>(null)
@@ -96,7 +104,10 @@ export function ChatPage() {
             {DEMO_NOTICE}
           </p>
         </div>
-        <ScenarioSelect value={scenario} onChange={setScenario} />
+        <div className="flex flex-wrap items-start gap-3 short:min-w-0 short:flex-1">
+          <ScenarioSelect value={scenario} onChange={setScenario} />
+          {!isShort && themeSwitcher}
+        </div>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
@@ -107,6 +118,7 @@ export function ChatPage() {
           onRegenerate={handleRegenerate}
           onFeedback={setFeedback}
           onFinished={handleFinished}
+          header={isShort ? themeSwitcher : undefined}
           footer={<ExampleQuestions hasMessages={chat.messages.length > 0} isBusy={chat.isBusy} onPick={handleSend} />}
           className="min-h-0 flex-1 px-4 py-6 short:py-3"
         />

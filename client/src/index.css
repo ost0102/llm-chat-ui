@@ -46,8 +46,9 @@
   --color-notice-info-line: var(--notice-info-line);
 }
 
-/* 라이트 값 */
+/* 라이트 값. color-scheme은 스크롤바·선택 상자 같은 브라우저 기본 요소의 색을 테마에 맞춘다. */
 :root {
+  color-scheme: light;
   --canvas: --theme(--color-slate-50 inline);
   --surface: --theme(--color-white inline);
   --surface-muted: --theme(--color-slate-100 inline);
@@ -84,6 +85,48 @@
   --notice-info-line: --theme(--color-sky-300 inline);
 }
 
+/*
+ * 다크 값. <html data-theme="dark">일 때 토큰 값만 바꾼다(컴포넌트 코드는 그대로).
+ * data-theme은 index.html 인라인 스크립트가 화면을 그리기 전에 붙이고, 이후에는 useTheme이 바꾼다.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: --theme(--color-slate-950 inline);
+  --surface: --theme(--color-slate-900 inline);
+  --surface-muted: --theme(--color-slate-800 inline);
+  --fg: --theme(--color-slate-100 inline);
+  --fg-muted: --theme(--color-slate-400 inline);
+  --fg-subtle: --theme(--color-slate-400 inline);
+  --line: --theme(--color-slate-700 inline);
+  --line-strong: --theme(--color-slate-500 inline);
+  --hover: --theme(--color-slate-800 inline);
+  --press: --theme(--color-slate-700 inline);
+  --accent: --theme(--color-teal-400 inline);
+  --accent-hover: --theme(--color-teal-300 inline);
+  --accent-press: --theme(--color-teal-200 inline);
+  --on-accent: --theme(--color-slate-950 inline);
+  --accent-text: --theme(--color-teal-300 inline);
+  --accent-soft: --theme(--color-teal-950 inline);
+  --on-accent-soft: --theme(--color-teal-200 inline);
+  --focus: --theme(--color-teal-300 inline);
+  --bubble: --theme(--color-slate-800 inline);
+  --on-bubble: --theme(--color-slate-100 inline);
+  --inactive: --theme(--color-slate-800 inline);
+  --on-inactive: --theme(--color-slate-400 inline);
+  --notice-neutral: --theme(--color-slate-800 inline);
+  --on-notice-neutral: --theme(--color-slate-200 inline);
+  --notice-neutral-line: --theme(--color-slate-600 inline);
+  --notice-error: --theme(--color-red-950 inline);
+  --on-notice-error: --theme(--color-red-200 inline);
+  --notice-error-line: --theme(--color-red-800 inline);
+  --notice-warning: --theme(--color-amber-950 inline);
+  --on-notice-warning: --theme(--color-amber-200 inline);
+  --notice-warning-line: --theme(--color-amber-800 inline);
+  --notice-info: --theme(--color-sky-950 inline);
+  --on-notice-info: --theme(--color-sky-200 inline);
+  --notice-info-line: --theme(--color-sky-800 inline);
+}
+
 /* 채팅 화면은 가운데 최대 폭 안에만 있으므로, 양옆 여백도 같은 바탕을 쓰도록 문서 전체에 칠한다. */
 @layer base {
   html {
@@ -94,7 +137,7 @@
 
 /*
  * 어두운 표면. 라이트 테마에서도 코드 블록은 어두운 배경이라, 그 안에서만 토큰을 어두운 값으로 바꾼다.
- * 특히 포커스 색을 밝게 바꾸지 않으면 어두운 배경 위 outline 대비가 3:1에 못 미친다.
+ * 포커스 색도 밝게 바꾼다. 라이트 포커스 색(teal-700)을 그대로 쓰면 3.31:1로 기준(3:1)을 겨우 넘어 여유가 없다.
  */
 .surface-dark {
   --surface: --theme(--color-slate-900 inline);
@@ -107,4 +150,10 @@
   --hover: --theme(--color-slate-700 inline);
   --press: --theme(--color-slate-600 inline);
   --focus: --theme(--color-teal-300 inline);
+}
+
+/* 다크 테마의 코드 블록은 답변 카드(slate-900)보다 한 단계 더 어둡게 해서 구분한다. */
+:root[data-theme='dark'] .surface-dark {
+  --surface: --theme(--color-slate-950 inline);
+  --surface-muted: --theme(--color-slate-900 inline);
 }

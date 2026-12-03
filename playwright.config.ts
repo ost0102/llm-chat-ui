@@ -27,6 +27,17 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
     { name: 'layout', testMatch: 'layout.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    // 다크 모드: OS 설정을 다크로 두면 앱이 "시스템" 테마로 다크를 적용한다. 화면별 axe 검사를 그대로 다시 돌린다.
+    {
+      name: 'mobile-375-dark',
+      testMatch: 'a11y.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 740 }, colorScheme: 'dark' },
+    },
+    {
+      name: 'desktop-1280-dark',
+      testMatch: 'a11y.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' },
+    },
   ],
   webServer: [
     {

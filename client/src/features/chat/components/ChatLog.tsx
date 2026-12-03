@@ -14,6 +14,8 @@ interface ChatLogProps {
   onRegenerate: () => boolean
   onFeedback: (messageId: string, feedback: Feedback) => boolean
   onFinished: (messageId: string) => void
+  /** 목록 맨 위에 붙는 내용 (낮은 화면에서 머리글에 들어가지 못한 테마 전환) */
+  header?: ReactNode
   /** 목록 맨 아래(입력창 바로 위)에 붙는 내용. 빈 상태와 대화 중 모두 같은 위치라 상태가 유지된다. */
   footer?: ReactNode
   className?: string
@@ -31,6 +33,7 @@ export function ChatLog({
   onRegenerate,
   onFeedback,
   onFinished,
+  header,
   footer,
   className,
 }: ChatLogProps) {
@@ -65,6 +68,7 @@ export function ChatLog({
       <h2 id={headingId} className="sr-only">
         대화 내용
       </h2>
+      {header && <div className="mb-4">{header}</div>}
       {messages.length === 0 ? (
         <p className="py-10 text-center text-fg-muted">아래 예시 질문을 누르거나 직접 질문을 입력해 대화를 시작하세요.</p>
       ) : (

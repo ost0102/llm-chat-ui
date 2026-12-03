@@ -2,8 +2,44 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      화면 테마를 첫 화면을 그리기 전에 적용한다. (밝은 화면이 잠깐 보였다가 어두워지는 깜빡임 방지)
+      - 스크립트: 저장된 선택(없으면 OS 설정)으로 <html data-theme>를 붙인다.
+        규칙은 src/features/theme/theme.ts와 같고, theme.test.ts가 이 스크립트를 직접 실행해 확인한다.
+      - 스타일: 개발 서버에서는 CSS가 JS로 늦게 들어오므로, 첫 바탕색과 color-scheme만 미리 정한다.
+        값은 index.css의 --canvas 토큰(slate-50 / slate-950)과 같은 Tailwind 색이다.
+      - 저장소를 쓸 수 없으면(사생활 보호 모드, 차단) 예외를 삼키고 OS 설정을 따른다.
+    -->
+    <style>
+      html[data-theme='light'] {
+        color-scheme: light;
+        background-color: oklch(98.4% 0.003 247.858);
+      }
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        background-color: oklch(12.9% 0.042 264.695);
+      }
+    </style>
+    <script id="theme-init">
+      ;(function () {
+        var dark = false
+        try {
+          var preference = 'system'
+          try {
+            var stored = window.localStorage.getItem('theme')
+            if (stored === 'light' || stored === 'dark') preference = stored
+          } catch (e) {}
+          dark =
+            preference === 'dark' ||
+            (preference === 'system' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+      })()
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>AI 채팅</title>
   </head>
   <body>
