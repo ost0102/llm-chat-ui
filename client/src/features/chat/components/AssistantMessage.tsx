@@ -17,7 +17,6 @@ function toNoticeStatus(status: Message['status']): NoticeStatus | null {
 }
 
 const STOPPED_DETAIL = '응답 생성을 중단했습니다. 여기까지 받은 내용만 표시됩니다.'
-const FEEDBACK_NAME: Record<Feedback, string> = { up: '좋아요', down: '싫어요' }
 
 interface AssistantMessageProps {
   message: Message
@@ -75,10 +74,10 @@ export function AssistantMessage({
     if (onRegenerate()) articleRef.current?.focus()
   }
 
+  // 피드백은 LiveAnnouncer로 따로 안내하지 않는다. 토글 버튼의 aria-pressed 변화를 스크린리더가 이미
+  // "눌림/눌리지 않음"으로 읽어 주므로, 안내를 더하면 NVDA에서 두 번 들렸다.
   const handleFeedback = (feedback: Feedback) => {
-    const removing = message.feedback === feedback
-    if (!onFeedback(message.id, feedback)) return
-    announce(`${FEEDBACK_NAME[feedback]}를 ${removing ? '취소했습니다' : '표시했습니다'}.`)
+    onFeedback(message.id, feedback)
   }
 
   const isWaiting = isStreaming && message.content === ''

@@ -1,1 +1,4 @@
 @import "tailwindcss";
+
+/* 화면 높이가 낮을 때(브라우저 400% 확대, 가로로 돌린 휴대폰). 고정된 머리글·입력창을 줄여 대화 영역을 확보한다. */
+@custom-variant short (@media (max-height: 30rem));

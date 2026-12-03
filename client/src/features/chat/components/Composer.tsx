@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { IconButton } from '../../../components/common/IconButton'
 import { SendIcon, StopIcon } from '../../../components/common/icons'
 import { focusRing } from '../../../lib/styles'
@@ -11,9 +11,11 @@ interface ComposerProps {
   /** 전송을 시작했으면 true. useChat.send를 그대로 넘긴다. */
   onSend: (content: string) => boolean
   onStop: () => void
+  /** 입력창 줄에 함께 놓을 버튼 (낮은 화면의 "최신 응답으로 이동") */
+  extraAction?: ReactNode
 }
 
-export function Composer({ isBusy, onSend, onStop }: ComposerProps) {
+export function Composer({ isBusy, onSend, onStop, extraAction }: ComposerProps) {
   const [value, setValue] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stopHadFocusRef = useRef(false)
@@ -69,6 +71,7 @@ export function Composer({ isBusy, onSend, onStop }: ComposerProps) {
             focusRing,
           )}
         />
+        {extraAction}
         {isBusy && (
           <IconButton
             variant="secondary"
@@ -87,7 +90,8 @@ export function Composer({ isBusy, onSend, onStop }: ComposerProps) {
         )}
         <IconButton type="submit" icon={<SendIcon />} label="보내기" labelVisibility="responsive" inactive={!canSend} />
       </div>
-      <p id={hintId} className="text-xs text-slate-600">
+      {/* 낮은 화면에서는 화면에서만 숨긴다. aria-describedby 설명으로는 계속 읽힌다. */}
+      <p id={hintId} className="text-xs text-slate-600 short:sr-only">
         Enter로 보내기, Shift+Enter로 줄바꿈
       </p>
     </form>

@@ -117,7 +117,7 @@ describe('AssistantMessage: 완료 안내와 aria-busy는 화면 출력이 끝�
 })
 
 describe('AssistantMessage: 피드백', () => {
-  it('aria-pressed로 상태를 나타내고, 누르면 표시 안내를 한다', () => {
+  it('aria-pressed로 상태를 나타내고, 별도 안내는 하지 않는다 (NVDA 중복 안내 방지)', () => {
     renderMessage(message({ content: '답', status: 'complete' }))
     advanceFrames(5) // 피드백 버튼은 화면 출력이 끝난 뒤에 나타난다
     const up = screen.getByRole('button', { name: '좋아요' })
@@ -126,10 +126,10 @@ describe('AssistantMessage: 피드백', () => {
     fireEvent.click(up)
 
     expect(onFeedback).toHaveBeenCalledWith('a1', 'up')
-    expect(announce).toHaveBeenLastCalledWith('좋아요를 표시했습니다.')
+    expect(announce).not.toHaveBeenCalled()
   })
 
-  it('이미 눌린 버튼을 다시 누르면 취소 안내를 한다', () => {
+  it('이미 눌린 버튼을 다시 누르면 같은 값으로 호출해 해제를 요청한다', () => {
     renderMessage(message({ content: '답', status: 'complete', feedback: 'down' }))
     advanceFrames(5)
     const down = screen.getByRole('button', { name: '싫어요' })
@@ -137,7 +137,8 @@ describe('AssistantMessage: 피드백', () => {
     expect(down.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(down)
 
-    expect(announce).toHaveBeenLastCalledWith('싫어요를 취소했습니다.')
+    expect(onFeedback).toHaveBeenCalledWith('a1', 'down') // 리듀서가 같은 값이면 해제한다
+    expect(announce).not.toHaveBeenCalled()
   })
 
   it('완료되지 않은 응답(중단)에는 피드백 버튼이 없다', () => {

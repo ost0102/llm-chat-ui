@@ -77,10 +77,13 @@ export function ChatPage() {
         메시지 입력으로 건너뛰기
       </a>
 
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
-        <div className="flex items-center gap-2">
+      {/* short(화면 높이 30rem 이하): 머리글을 한 줄로 줄여 대화 영역을 확보한다. (400% 확대에서 48px → 측정 결과는 보고서 참고) */}
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 short:flex-nowrap short:items-center short:py-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <h1 className="text-lg font-bold">AI 채팅</h1>
-          <Badge tone="slate">데모 모드</Badge>
+          <span className="short:sr-only">
+            <Badge tone="slate">데모 모드</Badge>
+          </span>
         </div>
         <ScenarioSelect value={scenario} onChange={setScenario} />
       </header>
@@ -93,18 +96,32 @@ export function ChatPage() {
           onRegenerate={handleRegenerate}
           onFeedback={setFeedback}
           onFinished={handleFinished}
-          className="min-h-0 flex-1 px-4 py-6"
+          className="min-h-0 flex-1 px-4 py-6 short:py-3"
         />
         {/* 목록 위에 띄우지 않고 목록과 입력창 사이에 둔다. 띄우면 아래에 있는 작은 버튼(좋아요 등)에
             포커스가 갔을 때 이 버튼에 거의 다 가려졌다(375px에서 99% 재현, WCAG 2.2 2.4.11).
-            DOM 순서도 목록 다음·입력창 앞이라 Tab 순서가 자연스럽고, 나타날 때 포커스를 빼앗지 않는다. */}
+            DOM 순서도 목록 다음·입력창 앞이라 Tab 순서가 자연스럽고, 나타날 때 포커스를 빼앗지 않는다.
+            낮은 화면(short)에서는 이 줄(44px)을 숨기고 입력창 줄의 아이콘 버튼으로 바꿔 대화 영역을 지킨다.
+            숨긴 쪽은 display:none이라 포커스 순서·접근성 트리에서도 빠져, 같은 이름의 버튼은 항상 하나다. */}
         {showJump && (
-          <div className="flex justify-center px-4 pb-2">
+          <div className="flex justify-center px-4 pb-2 short:hidden">
             <JumpToLatestButton onClick={handleJump} />
           </div>
         )}
-        <div className="border-t border-slate-200 px-4 pt-3 pb-4">
-          <Composer isBusy={chat.isBusy} onSend={handleSend} onStop={chat.stop} />
+        <div className="border-t border-slate-200 px-4 pt-3 pb-4 short:py-2">
+          <Composer
+            isBusy={chat.isBusy}
+            onSend={handleSend}
+            onStop={chat.stop}
+            extraAction={
+              showJump && (
+                // Button의 inline-flex와 충돌하지 않도록 래퍼에서 표시 여부를 정한다. (contents: 래퍼 상자 없이 버튼만 배치)
+                <span className="hidden short:contents">
+                  <JumpToLatestButton compact onClick={handleJump} />
+                </span>
+              )
+            }
+          />
         </div>
       </main>
     </div>

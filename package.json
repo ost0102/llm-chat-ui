@@ -6,15 +6,21 @@
     "dev": "concurrently --kill-others-on-fail -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
-    "lint": "npm --prefix client run lint",
-    "typecheck": "npm --prefix client run typecheck && npm --prefix server run typecheck",
+    "lint": "npm --prefix client run lint && eslint e2e playwright.config.ts",
+    "typecheck": "npm --prefix client run typecheck && npm --prefix server run typecheck && tsc -p tsconfig.e2e.json",
     "test": "npm --prefix client test",
     "test:e2e": "playwright test",
     "test:e2e:report": "playwright show-report"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
-    "concurrently": "^10.1.0"
+    "@types/node": "^26.6.11",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }
