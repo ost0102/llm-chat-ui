@@ -13,9 +13,20 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   // 같은 테스트를 두 화면 폭에서 각각 실행한다.
+  // 레이아웃 테스트는 화면 크기를 테스트 안에서 직접 바꾸므로 별도 프로젝트에서 한 번만 실행한다.
+  // (두 화면 폭 프로젝트에 넣으면 같은 검사를 두 번 하게 되어, 예전에는 한쪽을 skip 처리했었다)
   projects: [
-    { name: 'mobile-375', use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 740 } } },
-    { name: 'desktop-1280', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    {
+      name: 'mobile-375',
+      testIgnore: 'layout.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 740 } },
+    },
+    {
+      name: 'desktop-1280',
+      testIgnore: 'layout.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+    { name: 'layout', testMatch: 'layout.spec.ts', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: [
     {

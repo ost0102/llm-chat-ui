@@ -46,7 +46,10 @@ export function ChatLog({ messages, isBusy, scrollRef, onRegenerate, onFeedback,
       // section에 이름이 있으면 region 랜드마크가 된다. 스크롤이 생기면 키보드로 스크롤할 수 있게 포커스를 받는다.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 컨테이너의 키보드 접근(WCAG 2.1.1)
       tabIndex={isOverflowing ? 0 : undefined}
-      className={clsx('overflow-y-auto', isOverflowing && focusRingInset, className)}
+      // relative: 안쪽 sr-only 요소(메시지 제목, 복사 버튼의 숨김 텍스트)는 position:absolute라서,
+      // 이 스크롤 컨테이너가 기준점이 아니면 목록 밖으로 벗어나 페이지 전체에 빈 세로 스크롤을 만든다.
+      // (응답 1개에서 400% 544px, 375px 116px 재현)
+      className={clsx('relative overflow-y-auto', isOverflowing && focusRingInset, className)}
     >
       <h2 id={headingId} className="sr-only">
         대화 내용
