@@ -30,6 +30,9 @@ export function ChatPage() {
   const theme = useTheme()
   // index.css의 short 변형과 같은 기준. 400% 확대처럼 낮은 화면에서는 테마 전환이 머리글 한 줄에 들어가지 않는다
   // (320px 폭에서 79px 넘침 측정). 숨기지 않고 대화 목록 맨 위로 옮긴다. 라디오 그룹은 한 곳에만 렌더링한다.
+  // 첫 화면에서는 자동 스크롤로 목록 아래쪽(예시 질문)이 보이고 테마 전환은 위로 밀려 있는데, 의도한 것이다:
+  // 보이는 공간이 좁을 때는 핵심 기능인 예시 질문을 먼저 보여 주고, 기본값이 "시스템"이라 대부분 바꿀 필요가 없는
+  // 테마 전환은 Tab 순서(머리글 → 대화 내용 영역 → 테마 전환)나 위로 스크롤해서 쓰게 한다.
   const isShort = useMediaQuery('(max-height: 30rem)')
   const themeSwitcher = <ThemeSwitcher preference={theme.preference} onChange={theme.setPreference} />
 
@@ -91,7 +94,10 @@ export function ChatPage() {
 
       {/* short(화면 높이 30rem 이하): 머리글을 한 줄로 줄여 대화 영역을 확보한다. (400% 확대에서 48px → 측정 결과는 보고서 참고) */}
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-surface px-4 py-3 short:flex-nowrap short:items-center short:py-1.5">
-        <div className="min-w-0 shrink-0">
+        {/* md 이상(앱 열이 최대 폭 768px에 닿는 크기)에서는 제목 영역이 남는 폭에 맞춰 줄어들어 데모 설명이 접히고,
+            시나리오 선택·테마 전환과 한 줄에 들어간다. basis-0 + min-w-min: 줄바꿈 판단은 최소 폭(제목 한 줄)으로 하고
+            남는 폭을 차지한다. 글꼴 차이로 그래도 모자라면 가로로 넘치지 않고 지금처럼 두 줄이 된다. */}
+        <div className="min-w-0 shrink-0 md:min-w-min md:flex-1 md:basis-0">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-bold">AI 채팅</h1>
             <span className="short:sr-only">
@@ -100,7 +106,7 @@ export function ChatPage() {
           </div>
           {/* 데모라는 사실을 화면 처음에 밝힌다. 머리글 바로 다음이라 스크린리더로 위에서부터 읽어도 처음에 들리고,
               건너뛰기 링크로 입력창에 바로 간 사용자도 입력창 설명(aria-describedby)으로 듣는다. */}
-          <p id={DEMO_NOTICE_ID} className="mt-0.5 text-xs text-fg-muted short:sr-only">
+          <p id={DEMO_NOTICE_ID} className="mt-0.5 text-xs break-keep text-fg-muted short:sr-only">
             {DEMO_NOTICE}
           </p>
         </div>
