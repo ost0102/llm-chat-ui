@@ -24,7 +24,9 @@ export type ChatScenario = (typeof CHAT_SCENARIOS)[number]
 // ── SSE 이벤트 ───────────────────────────────────────────────
 export type ChatErrorCode =
   | 'INVALID_REQUEST'
-  | 'NOT_CONFIGURED'
+  | 'NOT_CONFIGURED' // 서버 설정 문제 (키 없음, 인증 실패, 모델 없음 등). 사용자가 해결할 수 없다
+  | 'RATE_LIMITED' // 우리 서버 또는 AI 제공사의 요청 횟수 제한
+  | 'UPSTREAM_UNAVAILABLE' // AI 제공사 과부하·장애·연결 실패·사용 한도 소진
   | 'STREAM_FAILED'
 
 export interface DeltaEventData {
