@@ -68,3 +68,18 @@ describe('streamChat: 스트림', () => {
     await expect(promise).rejects.toMatchObject({ code: 'CONNECTION_LOST' })
   })
 })
+
+describe('streamChat: 생각 중 이벤트', () => {
+  it('thinking 뒤에도 스트림을 계속 읽는다 (마지막 이벤트는 done·error뿐)', async () => {
+    const { promise, events } = await run(
+      sseResponse(
+        'event: thinking\ndata: {"elapsedMs":5000}\n\n' +
+          'event: delta\ndata: {"text":"답"}\n\n' +
+          'event: done\ndata: {"finishReason":"length"}\n\n',
+      ),
+    )
+
+    await expect(promise).resolves.toBeUndefined()
+    expect(events.map((e) => e.event)).toEqual(['thinking', 'delta', 'done'])
+  })
+})

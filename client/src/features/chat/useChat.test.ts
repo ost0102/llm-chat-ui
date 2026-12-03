@@ -2,7 +2,7 @@
 import type { ChatStreamEvent } from '@shared/chat'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RESPONSE_TIMEOUT_MS, useChat } from './useChat'
+import { RESPONSE_TIMEOUT_MS, THINKING_LIMIT_MS, useChat } from './useChat'
 
 /**
  * 테스트가 원하는 시점에 이벤트를 흘려보낼 수 있는 가짜 fetch.
@@ -42,6 +42,17 @@ async function advance(ms: number) {
 }
 
 const delta = (text: string): ChatStreamEvent => ({ event: 'delta', data: { text } })
+const thinking = (elapsedMs: number): ChatStreamEvent => ({ event: 'thinking', data: { elapsedMs } })
+const THINKING_INTERVAL = 5_000 // 서버가 생각 중 신호를 보내는 간격
+
+/** 서버처럼 5초마다 생각 중 신호를 보내며 시간을 totalMs만큼 진행한다 */
+async function thinkFor(totalMs: number) {
+  for (let t = THINKING_INTERVAL; t <= totalMs; t += THINKING_INTERVAL) {
+    await advance(THINKING_INTERVAL)
+    server.emit(thinking(t))
+    await advance(0)
+  }
+}
 
 let server: ReturnType<typeof createStreamingFetch>
 
@@ -189,7 +200,7 @@ describe('useChat: 중단과 타임아웃 구분', () => {
 describe('useChat: 언마운트 정리', () => {
   it('진행 중인 요청을 unmount 사유로 취소하고 타이머를 남기지 않는다', async () => {
     const { unmount } = await startChat()
-    expect(vi.getTimerCount()).toBe(1)
+    expect(vi.getTimerCount()).toBe(2) // 무응답 타이머 + 생각 중 전체 상한
 
     unmount()
     await advance(0)
@@ -197,5 +208,71 @@ describe('useChat: 언마운트 정리', () => {
     expect(server.requests[0]?.signal.aborted).toBe(true)
     expect(server.requests[0]?.signal.reason).toBe('unmount')
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('useChat: 생각 중 신호', () => {
+  it('생각 중 신호가 오면 30초 무응답 타이머를 다시 시작한다 (40초 생각해도 타임아웃되지 않음)', async () => {
+    const { result } = await startChat()
+
+    await thinkFor(40_000)
+    expect(result.current.status).toBe('connecting')
+    expect(result.current.messages[1]?.status).toBe('streaming')
+
+    server.emit(delta('답'))
+    server.emit({ event: 'done', data: { finishReason: 'stop' } })
+    await advance(0)
+    expect(result.current.messages[1]).toMatchObject({ status: 'complete', content: '답' })
+  })
+
+  it('생각 중 신호가 없으면 기존처럼 30초에 타임아웃된다', async () => {
+    const { result } = await startChat()
+    await advance(RESPONSE_TIMEOUT_MS)
+
+    expect(result.current.messages[1]?.error?.message).toBe('응답이 30초 동안 없어 중단되었습니다.')
+  })
+
+  it(`생각 중 신호만 끝없이 오면 전체 상한(${THINKING_LIMIT_MS / 1000}초)에서 중단한다`, async () => {
+    const { result } = await startChat()
+
+    await thinkFor(THINKING_LIMIT_MS - THINKING_INTERVAL)
+    expect(result.current.status).toBe('connecting')
+
+    await advance(THINKING_INTERVAL)
+    expect(result.current.messages[1]).toMatchObject({
+      status: 'timeout',
+      error: { message: `AI가 ${THINKING_LIMIT_MS / 1000}초 동안 답을 쓰지 않아 중단되었습니다.` },
+    })
+    expect(server.requests[0]?.signal.reason).toBe('timeout')
+  })
+
+  it('실제 글자가 오면 전체 상한도 다시 잰다 (답 중간의 긴 생각도 허용)', async () => {
+    const { result } = await startChat()
+
+    await thinkFor(100_000)
+    server.emit(delta('첫 문단'))
+    await advance(0)
+    await thinkFor(100_000) // 요청 시작부터 200초지만, 마지막 글자 이후로는 100초
+
+    expect(result.current.status).toBe('streaming')
+  })
+})
+
+describe('useChat: 길이 제한으로 끝난 답', () => {
+  it('done(length)이면 complete이면서 truncated로 표시한다', async () => {
+    const { result } = await startChat()
+    server.emit(delta('잘린 답'))
+    server.emit({ event: 'done', data: { finishReason: 'length' } })
+    await advance(0)
+
+    expect(result.current.messages[1]).toMatchObject({ status: 'complete', truncated: true, content: '잘린 답' })
+  })
+
+  it('done(stop)이면 truncated가 아니다', async () => {
+    const { result } = await startChat()
+    server.emit({ event: 'done', data: { finishReason: 'stop' } })
+    await advance(0)
+
+    expect(result.current.messages[1]?.truncated).toBe(false)
   })
 })

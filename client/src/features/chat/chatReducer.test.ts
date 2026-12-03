@@ -13,7 +13,7 @@ function reduce(...actions: ChatAction[]): ChatState {
 const idleEmpty = initialChatState
 const connecting = reduce(submit)
 const streaming = reduce(submit, { type: 'RECEIVE_DELTA', messageId: 'a1', text: '반' })
-const completed = reduce(submit, { type: 'RECEIVE_DELTA', messageId: 'a1', text: '반가워요' }, { type: 'COMPLETE', messageId: 'a1' })
+const completed = reduce(submit, { type: 'RECEIVE_DELTA', messageId: 'a1', text: '반가워요' }, { type: 'COMPLETE', messageId: 'a1', finishReason: 'stop' })
 
 describe('허용되는 전이', () => {
   it('idle → connecting: SUBMIT은 사용자 메시지와 빈 AI 메시지를 추가한다', () => {
@@ -36,10 +36,10 @@ describe('허용되는 전이', () => {
   })
 
   it.each([
-    ['COMPLETE', { type: 'COMPLETE', messageId: 'a1' }, 'complete'],
+    ['COMPLETE', { type: 'COMPLETE', messageId: 'a1', finishReason: 'stop' }, 'complete'],
     ['STOP', { type: 'STOP', messageId: 'a1' }, 'stopped'],
     ['FAIL', { type: 'FAIL', messageId: 'a1', error }, 'error'],
-    ['TIMEOUT', { type: 'TIMEOUT', messageId: 'a1', seconds: 30 }, 'timeout'],
+    ['TIMEOUT', { type: 'TIMEOUT', messageId: 'a1', seconds: 30, reason: 'idle' }, 'timeout'],
   ] as const)('connecting과 streaming 모두 %s로 idle이 된다', (_name, action, status) => {
     for (const from of [connecting, streaming]) {
       const next = chatReducer(from, action)
@@ -50,7 +50,7 @@ describe('허용되는 전이', () => {
 
   it('FAIL과 TIMEOUT은 메시지에 오류 정보를 남긴다', () => {
     expect(chatReducer(streaming, { type: 'FAIL', messageId: 'a1', error }).messages[1]?.error).toEqual(error)
-    expect(chatReducer(streaming, { type: 'TIMEOUT', messageId: 'a1', seconds: 30 }).messages[1]?.error?.message).toBe(
+    expect(chatReducer(streaming, { type: 'TIMEOUT', messageId: 'a1', seconds: 30, reason: 'idle' }).messages[1]?.error?.message).toBe(
       '응답이 30초 동안 없어 중단되었습니다.',
     )
   })
@@ -68,7 +68,7 @@ describe('허용되는 전이', () => {
     for (const action of [
       { type: 'STOP', messageId: 'a1' },
       { type: 'FAIL', messageId: 'a1', error },
-      { type: 'TIMEOUT', messageId: 'a1', seconds: 30 },
+      { type: 'TIMEOUT', messageId: 'a1', seconds: 30, reason: 'idle' },
     ] as const) {
       expect(chatReducer(chatReducer(streaming, action), { type: 'REGENERATE' }).request.status).toBe('connecting')
     }
@@ -85,10 +85,10 @@ describe('허용되는 전이', () => {
 describe('허용되지 않는 전이는 무시한다 (같은 state 객체를 돌려줌)', () => {
   const finishActions: ChatAction[] = [
     { type: 'RECEIVE_DELTA', messageId: 'a1', text: '늦은 delta' },
-    { type: 'COMPLETE', messageId: 'a1' },
+    { type: 'COMPLETE', messageId: 'a1', finishReason: 'stop' },
     { type: 'STOP', messageId: 'a1' },
     { type: 'FAIL', messageId: 'a1', error },
-    { type: 'TIMEOUT', messageId: 'a1', seconds: 30 },
+    { type: 'TIMEOUT', messageId: 'a1', seconds: 30, reason: 'idle' },
   ]
 
   it.each(finishActions)('idle 상태에서 $type', (action) => {
@@ -124,5 +124,29 @@ describe('허용되지 않는 전이는 무시한다 (같은 state 객체를 돌
     expect(chatReducer(streaming, { type: 'SET_FEEDBACK', messageId: 'a1', feedback: 'up' })).toBe(streaming)
     expect(chatReducer(stopped, { type: 'SET_FEEDBACK', messageId: 'a1', feedback: 'up' })).toBe(stopped)
     expect(chatReducer(completed, { type: 'SET_FEEDBACK', messageId: 'u1', feedback: 'up' })).toBe(completed)
+  })
+})
+
+describe('길이 제한과 타임아웃 사유', () => {
+  it('COMPLETE(length)는 complete + truncated, 다시 생성하면 truncated가 풀린다', () => {
+    const truncated = chatReducer(streaming, { type: 'COMPLETE', messageId: 'a1', finishReason: 'length' })
+    expect(truncated.messages[1]).toMatchObject({ status: 'complete', truncated: true })
+
+    const regenerated = chatReducer(truncated, { type: 'REGENERATE' })
+    expect(regenerated.messages[1]?.truncated).toBe(false)
+  })
+
+  it('잘린 답에도 피드백을 줄 수 있다 (완료된 답이므로)', () => {
+    const truncated = chatReducer(streaming, { type: 'COMPLETE', messageId: 'a1', finishReason: 'length' })
+    expect(chatReducer(truncated, { type: 'SET_FEEDBACK', messageId: 'a1', feedback: 'up' }).messages[1]?.feedback).toBe('up')
+  })
+
+  it('TIMEOUT의 사유에 따라 안내 문구가 다르다', () => {
+    expect(chatReducer(streaming, { type: 'TIMEOUT', messageId: 'a1', seconds: 30, reason: 'idle' }).messages[1]?.error?.message).toBe(
+      '응답이 30초 동안 없어 중단되었습니다.',
+    )
+    expect(
+      chatReducer(streaming, { type: 'TIMEOUT', messageId: 'a1', seconds: 120, reason: 'thinking' }).messages[1]?.error?.message,
+    ).toBe('AI가 120초 동안 답을 쓰지 않아 중단되었습니다.')
   })
 })

@@ -21,6 +21,8 @@ export interface Message {
   role: ChatRole
   content: string
   status: MessageStatus
+  /** 최대 출력 길이에 걸려 중간에 끊긴 답 (status는 complete) */
+  truncated: boolean
   error: ChatClientError | null
   feedback: Feedback | null
 }

@@ -1,8 +1,9 @@
-import type {
-  ChatErrorResponseBody,
-  ChatRequestBody,
-  ChatScenario,
-  ChatStreamEvent,
+import {
+  isTerminalEvent,
+  type ChatErrorResponseBody,
+  type ChatRequestBody,
+  type ChatScenario,
+  type ChatStreamEvent,
 } from '@shared/chat'
 import type { ChatClientError, ClientErrorCode } from '../types'
 import { createSseDecoder, SseProtocolError } from './parseSse'
@@ -84,7 +85,8 @@ export async function streamChat({
 
       for (const event of events) {
         onEvent(event)
-        if (event.event !== 'delta') return // done, error는 마지막 이벤트
+        // done, error만 마지막 이벤트다. delta·thinking 뒤에는 이벤트가 더 온다.
+        if (isTerminalEvent(event)) return
       }
 
       if (chunk.done) {

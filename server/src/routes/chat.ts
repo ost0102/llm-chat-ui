@@ -1,11 +1,12 @@
 import { Router, type RequestHandler, type Response } from 'express'
 import type { ResponseStreamEvent } from 'openai/resources/responses/responses'
-import type { ChatErrorResponseBody, ErrorEventData } from '../../../shared/chat.js'
-import { streamDemoResponse } from '../demo/streamDemo.js'
+import type { ChatErrorResponseBody, ChatStreamEvent, ErrorEventData } from '../../../shared/chat.js'
+import { demoEvents } from '../demo/streamDemo.js'
 import { logUpstreamError, toUserFacingError } from '../openai/mapError.js'
 import type { ChatProvider } from '../openai/provider.js'
 import { toChatEvents } from '../openai/toChatEvents.js'
 import { openSseStream, sendEvent } from '../sse.js'
+import { withThinkingHeartbeat } from '../thinkingHeartbeat.js'
 import { parseScenario, validateMessages } from '../validateChatRequest.js'
 
 export interface ChatRouterOptions {
@@ -38,47 +39,42 @@ export function createChatRouter({ demoMode, provider, rateLimiter }: ChatRouter
       if (!res.writableFinished) controller.abort()
     })
 
+    let events: AsyncIterable<ChatStreamEvent>
+    // stall 시나리오는 "서버나 네트워크 자체가 멈춘" 상황을 흉내 낸다. 그때는 생각 중 신호도 오지 않으므로 끼워 넣지 않는다.
+    let heartbeat = true
+
     if (demoMode) {
       const scenario = parseScenario(req.query.scenario)
       if (!scenario.ok) return rejectWithJson(res, 400, { code: 'INVALID_REQUEST', message: scenario.message })
-      openSseStream(res)
+      events = demoEvents(scenario.value, controller.signal)
+      heartbeat = scenario.value !== 'stall'
+    } else {
+      // ── 실제 API 모드 (데모 시나리오 쿼리는 무시한다) ──
+      let upstream: AsyncIterable<ResponseStreamEvent>
       try {
-        await streamDemoResponse(res, scenario.value, controller.signal)
+        // 인증 실패·요청 한도 초과 같은 HTTP 오류는 스트림이 열리기 전에 여기서 난다 → JSON 오류 응답
+        upstream = await provider(messages.value, controller.signal)
       } catch (error) {
-        console.error('[chat] 데모 스트리밍 실패', error)
-        await sendEvent(
-          res,
-          { event: 'error', data: { code: 'STREAM_FAILED', message: '응답을 생성하는 중 문제가 발생했습니다.' } },
-          controller.signal,
-        ).catch(() => {})
-      } finally {
-        res.end()
+        const mapped = toUserFacingError(error)
+        if (!mapped) return // 클라이언트가 먼저 끊었다
+        logUpstreamError('요청 시작 실패', error)
+        return rejectWithJson(res, mapped.status, mapped.error)
       }
-      return
+      events = toChatEvents(upstream)
     }
 
-    // ── 실제 API 모드 (데모 시나리오 쿼리는 무시한다) ──
-    let upstream: AsyncIterable<ResponseStreamEvent>
-    try {
-      // 인증 실패·요청 한도 초과 같은 HTTP 오류는 스트림이 열리기 전에 여기서 난다 → JSON 오류 응답
-      upstream = await provider(messages.value, controller.signal)
-    } catch (error) {
-      const mapped = toUserFacingError(error)
-      if (!mapped) return // 클라이언트가 먼저 끊었다
-      logUpstreamError('요청 시작 실패', error)
-      return rejectWithJson(res, mapped.status, mapped.error)
-    }
-
+    // 데모와 실제 모드가 같은 경로로 보낸다: 이벤트 스트림 → (생각 중 신호) → SSE
     openSseStream(res)
     try {
-      for await (const event of toChatEvents(upstream)) {
+      for await (const event of heartbeat ? withThinkingHeartbeat(events) : events) {
         await sendEvent(res, event, controller.signal)
       }
     } catch (error) {
       if (controller.signal.aborted) {
-        console.log('[chat] 클라이언트 연결 종료 → OpenAI 요청 취소')
+        console.log(demoMode ? '[chat] 클라이언트 연결 종료 → 전송 중단' : '[chat] 클라이언트 연결 종료 → OpenAI 요청 취소')
       } else {
-        logUpstreamError('스트리밍 중 실패', error)
+        if (demoMode) console.error('[chat] 데모 스트리밍 실패', error)
+        else logUpstreamError('스트리밍 중 실패', error)
         const mapped = toUserFacingError(error)
         if (mapped) await sendEvent(res, { event: 'error', data: mapped.error }, controller.signal).catch(() => {})
       }

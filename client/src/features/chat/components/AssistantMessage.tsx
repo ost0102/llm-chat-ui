@@ -11,12 +11,14 @@ import { MarkdownRenderer } from './MarkdownRenderer'
 import { MessageActions } from './MessageActions'
 import { MessageNotice, type NoticeStatus } from './MessageNotice'
 import { StreamingCursor } from './StreamingCursor'
+import { ThinkingIndicator } from './ThinkingIndicator'
 
 function toNoticeStatus(status: Message['status']): NoticeStatus | null {
   return status === 'stopped' || status === 'error' || status === 'timeout' ? status : null
 }
 
 const STOPPED_DETAIL = '응답 생성을 중단했습니다. 여기까지 받은 내용만 표시됩니다.'
+const TRUNCATED_DETAIL = '답변이 길이 제한으로 중간에 끊겼습니다.'
 
 interface AssistantMessageProps {
   message: Message
@@ -100,13 +102,10 @@ export function AssistantMessage({
         <Badge>AI 생성</Badge>
       </header>
 
-      {isWaiting ? (
-        <p className="text-sm text-slate-600">응답을 기다리는 중…</p>
-      ) : (
-        text !== '' && <MarkdownRenderer content={text} />
-      )}
+      {/* 첫 글자 전: 생각하는 중. 화면에만 보여 주고 따로 안내하지 않는다(전송 직후 안내 한 번으로 충분). */}
+      {isWaiting ? <ThinkingIndicator /> : text !== '' && <MarkdownRenderer content={text} />}
 
-      {!isFinished && <StreamingCursor />}
+      {!isFinished && !isWaiting && <StreamingCursor />}
 
       {noticeStatus && (
         <MessageNotice
@@ -115,6 +114,10 @@ export function AssistantMessage({
           onRetry={canRetry ? handleRetry : undefined}
           retryInactive={isBusy}
         />
+      )}
+      {/* 길이 제한 안내는 화면 출력이 끝난 뒤에 보여 준다. (글자가 아직 나오는 중에 "끊겼다"가 먼저 보이지 않게) */}
+      {message.status === 'complete' && message.truncated && isFinished && (
+        <MessageNotice status="truncated" detail={TRUNCATED_DETAIL} />
       )}
 
       <MessageActions

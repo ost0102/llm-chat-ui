@@ -8,6 +8,8 @@ const LABELS: Record<ChatScenario, string> = {
   slow: '느린 응답 (글자 간격 300ms)',
   error: '중간에 오류 발생',
   stall: '응답 멈춤 (35초 무응답, 타임아웃)',
+  thinking: '오래 생각 (40초 뒤 답변 시작)',
+  length: '길이 제한으로 끊김',
 }
 
 function isScenario(value: string): value is ChatScenario {

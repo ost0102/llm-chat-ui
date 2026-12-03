@@ -88,3 +88,16 @@ describe('parseSseBlock', () => {
     expect(() => parseSseBlock('event: delta\ndata: {"txt":"오타"}')).toThrow(SseProtocolError)
   })
 })
+
+describe('thinking 이벤트', () => {
+  it('생각 중 이벤트를 판별 유니온으로 돌려준다', () => {
+    expect(parseSseBlock('event: thinking\ndata: {"elapsedMs":5000}')).toEqual({
+      event: 'thinking',
+      data: { elapsedMs: 5000 },
+    })
+  })
+
+  it('elapsedMs가 숫자가 아니면 프로토콜 오류', () => {
+    expect(() => parseSseBlock('event: thinking\ndata: {"elapsedMs":"5초"}')).toThrow(SseProtocolError)
+  })
+})

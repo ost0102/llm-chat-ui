@@ -9,6 +9,7 @@ const message = (patch: Partial<Message>): Message => ({
   status: 'complete',
   error: null,
   feedback: null,
+  truncated: false,
   ...patch,
 })
 
@@ -54,5 +55,21 @@ describe('describeCompletion', () => {
     expect(
       describeCompletion(message({ status: 'timeout', error: { ...error, message: '응답이 30초 동안 없어 중단되었습니다.' } })),
     ).toEqual({ text: '응답이 30초 동안 없어 중단되었습니다. 질문을 다시 보낼 수 있습니다.', politeness: 'assertive' })
+  })
+})
+
+describe('describeCompletion: 길이 제한으로 끊긴 답', () => {
+  it('완료 안내 끝에 끊겼다는 사실을 "안내:"로 구분해 덧붙인다', () => {
+    expect(describeCompletion(message({ content: '잘린 답', truncated: true }))).toEqual({
+      text: 'AI 응답: 잘린 답 안내: 답변이 길이 제한으로 중간에 끊겼습니다.',
+      politeness: 'polite',
+    })
+  })
+
+  it('긴 응답 안내에도 끊겼다는 사실을 넣는다', () => {
+    const { text } = describeCompletion(message({ content: '가'.repeat(MAX_SPOKEN_LENGTH + 1), truncated: true }))
+    expect(text).toBe(
+      'AI 응답이 완료되었습니다. 안내: 답변이 길이 제한으로 중간에 끊겼습니다. 내용이 길어 최신 응답으로 이동 버튼으로 처음부터 읽을 수 있습니다.',
+    )
   })
 })

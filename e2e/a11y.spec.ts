@@ -62,6 +62,51 @@ test.describe('화면별 axe 검사 (WCAG 2.2 A·AA 위반 0개)', () => {
     await expectNoA11yViolations(page, testInfo)
   })
 
+  // 추론형 모델처럼 첫 글자 전에 오래 생각하는 경우. 서버는 실제 시간으로 5초마다 "생각 중" 신호를 보내고,
+  // 페이지 시계만 앞으로 돌려 30초를 훌쩍 넘겨도 타임아웃되지 않는지 확인한다.
+  // (서버의 40초 생각 구간이 끝나기 전, 실제 시간 약 12초 안에 확인하고 중단한다)
+  test('생각이 긴 응답 (thinking)', async ({ page }, testInfo) => {
+    await page.clock.install()
+    await page.goto('/')
+    await page.getByLabel('데모 시나리오').selectOption('thinking')
+    await sendMessage(page, '오래 생각해 봐')
+    await expect(page.getByRole('status')).toHaveText('응답을 생성하고 있습니다.')
+
+    // 생각 중 신호(실제 5초 간격)가 오는 동안 페이지 시간을 20초씩 두 번 앞으로 돌린다 → 페이지 시간 50초 이상
+    for (let i = 0; i < 2; i++) {
+      await page.waitForTimeout(6_000)
+      await page.clock.fastForward('00:20')
+    }
+    const elapsed = await page.evaluate(() => performance.now())
+    expect(elapsed, '페이지 시간이 30초를 넘었다').toBeGreaterThan(45_000)
+
+    // 타임아웃 없이 여전히 생각하는 중이다
+    await expect(latestAssistant(page)).toHaveAttribute('aria-busy', 'true')
+    await expect(latestAssistant(page).getByText('생각하는 중…')).toBeVisible()
+    await expect(latestAssistant(page).getByText('시간 초과:')).toHaveCount(0)
+    // 생각 중 신호는 스크린리더에 다시 안내하지 않는다 (전송 직후 안내 한 번뿐)
+    await expect(page.getByRole('status')).toHaveText('응답을 생성하고 있습니다.')
+    await expect(page.locator('[aria-live="assertive"]')).toHaveText('')
+
+    await expectNoA11yViolations(page, testInfo)
+    await page.getByRole('button', { name: '응답 중단' }).click()
+  })
+
+  test('길이 제한으로 끊긴 응답 (length)', async ({ page }, testInfo) => {
+    await page.goto('/')
+    await page.getByLabel('데모 시나리오').selectOption('length')
+    await sendMessage(page, '길게 써 줘')
+    await waitForLatestFinished(page)
+
+    await expect(latestAssistant(page).getByText('길이 제한:')).toBeVisible()
+    await expect(latestAssistant(page)).toContainText('답변이 길이 제한으로 중간에 끊겼습니다.')
+    await expect(page.getByRole('status')).toContainText('안내: 답변이 길이 제한으로 중간에 끊겼습니다.')
+    // 끊긴 답이어도 완료된 답이라 피드백과 다시 생성은 그대로 쓸 수 있다
+    await expect(latestAssistant(page).getByRole('group', { name: '응답 평가' })).toBeVisible()
+
+    await expectNoA11yViolations(page, testInfo)
+  })
+
   test('넓은 표 (7열)', async ({ page }, testInfo) => {
     await mockChatResponse(page, WIDE_TABLE_RESPONSE)
     await page.goto('/')

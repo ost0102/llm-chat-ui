@@ -3,17 +3,19 @@ import { Button } from '../../../components/common/Button'
 import { RefreshIcon } from '../../../components/common/icons'
 import type { Message } from '../types'
 
-export type NoticeStatus = Extract<Message['status'], 'stopped' | 'error' | 'timeout'>
+// truncated는 메시지 상태가 아니라 "완료됐지만 길이 제한으로 끊김"을 나타낸다.
+export type NoticeStatus = Extract<Message['status'], 'stopped' | 'error' | 'timeout'> | 'truncated'
 
 // 색만으로 구분하지 않도록 항상 제목 글자("중단됨" 등)를 함께 보여 준다. (WCAG 1.4.1)
 const notices: Record<NoticeStatus, { title: string; className: string }> = {
   stopped: { title: '중단됨', className: 'border-slate-300 bg-slate-50 text-slate-700' },
   error: { title: '오류', className: 'border-red-300 bg-red-50 text-red-800' },
   timeout: { title: '시간 초과', className: 'border-amber-300 bg-amber-50 text-amber-900' },
+  truncated: { title: '길이 제한', className: 'border-sky-300 bg-sky-50 text-sky-900' },
 }
 
 /**
- * 중단·오류·타임아웃 안내. role="alert"를 쓰지 않는 이유: 같은 내용을 LiveAnnouncer가 이미 알리므로
+ * 중단·오류·타임아웃·길이 제한 안내. role="alert"를 쓰지 않는 이유: 같은 내용을 LiveAnnouncer가 이미 알리므로
  * 여기까지 live region이면 두 번 읽힌다. 이 문단은 나중에 목록을 다시 읽을 때 확인하는 용도다.
  */
 interface MessageNoticeProps {

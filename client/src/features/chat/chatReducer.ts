@@ -1,13 +1,15 @@
+import type { DoneEventData } from '@shared/chat'
 import type { ChatClientError, ChatState, Feedback, Message, MessageStatus } from './types'
 
 export type ChatAction =
   | { type: 'SUBMIT'; userMessageId: string; assistantMessageId: string; content: string }
   | { type: 'REGENERATE' }
   | { type: 'RECEIVE_DELTA'; messageId: string; text: string }
-  | { type: 'COMPLETE'; messageId: string }
+  | { type: 'COMPLETE'; messageId: string; finishReason: DoneEventData['finishReason'] }
   | { type: 'STOP'; messageId: string }
   | { type: 'FAIL'; messageId: string; error: ChatClientError }
-  | { type: 'TIMEOUT'; messageId: string; seconds: number }
+  // idle: 아무 이벤트도 없이 seconds초 / thinking: 생각 중 신호만 오고 글자가 seconds초 동안 오지 않음(전체 상한)
+  | { type: 'TIMEOUT'; messageId: string; seconds: number; reason: 'idle' | 'thinking' }
   | { type: 'SET_FEEDBACK'; messageId: string; feedback: Feedback }
 
 export const initialChatState: ChatState = { messages: [], request: { status: 'idle' } }
@@ -50,7 +52,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     }
 
     case 'COMPLETE':
-      return finish(state, action.messageId, 'complete', null)
+      return finish(state, action.messageId, 'complete', null, action.finishReason === 'length')
     case 'STOP':
       return finish(state, action.messageId, 'stopped', null)
     case 'FAIL':
@@ -58,7 +60,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'TIMEOUT':
       return finish(state, action.messageId, 'timeout', {
         code: 'STREAM_FAILED',
-        message: `응답이 ${action.seconds}초 동안 없어 중단되었습니다.`,
+        message:
+          action.reason === 'thinking'
+            ? `AI가 ${action.seconds}초 동안 답을 쓰지 않아 중단되었습니다.`
+            : `응답이 ${action.seconds}초 동안 없어 중단되었습니다.`,
       })
 
     case 'SET_FEEDBACK': {
@@ -77,17 +82,23 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 }
 
 function createMessage(id: string, role: Message['role'], content: string, status: MessageStatus): Message {
-  return { id, role, content, status, error: null, feedback: null }
+  return { id, role, content, status, error: null, feedback: null, truncated: false }
 }
 
 function isActive(state: ChatState, messageId: string): boolean {
   return state.request.status !== 'idle' && state.request.messageId === messageId
 }
 
-function finish(state: ChatState, messageId: string, status: MessageStatus, error: ChatClientError | null): ChatState {
+function finish(
+  state: ChatState,
+  messageId: string,
+  status: MessageStatus,
+  error: ChatClientError | null,
+  truncated = false,
+): ChatState {
   if (!isActive(state, messageId)) return state
   return {
-    messages: updateMessage(state.messages, messageId, (m) => ({ ...m, status, error })),
+    messages: updateMessage(state.messages, messageId, (m) => ({ ...m, status, error, truncated })),
     request: { status: 'idle' },
   }
 }

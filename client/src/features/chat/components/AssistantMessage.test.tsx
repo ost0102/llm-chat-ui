@@ -12,6 +12,7 @@ const message = (patch: Partial<Message>): Message => ({
   status: 'streaming',
   error: null,
   feedback: null,
+  truncated: false,
   ...patch,
 })
 
@@ -208,5 +209,47 @@ describe('AssistantMessage: 오류 안내의 다시 시도', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
 
     expect(document.activeElement).not.toBe(view.article())
+  })
+})
+
+describe('AssistantMessage: 생각하는 중', () => {
+  it('첫 글자 전에는 생각하는 중을 보여 주고 커서는 숨긴다. 안내(LiveAnnouncer)는 하지 않는다', () => {
+    const view = renderMessage(message({ content: '' }))
+
+    expect(view.article().textContent).toContain('생각하는 중…')
+    expect(view.article().querySelector('[data-streaming-cursor]')).toBeNull()
+    expect(announce).not.toHaveBeenCalled()
+
+    view.update(message({ content: '첫' }))
+    expect(view.article().textContent).not.toContain('생각하는 중')
+  })
+
+  it('점 애니메이션은 장식이라 스크린리더에서 숨기고 동작 줄이기 설정을 따른다', () => {
+    const view = renderMessage(message({ content: '' }))
+    const dots = view.article().querySelector('[data-thinking-indicator] [aria-hidden="true"]')
+
+    expect(dots).not.toBeNull()
+    for (const dot of dots!.children) expect(dot.className).toContain('motion-reduce:animate-none')
+  })
+})
+
+describe('AssistantMessage: 길이 제한으로 끊긴 답', () => {
+  it('화면 출력이 끝난 뒤 길이 제한 안내 상자를 보여 주고, 완료 안내에도 덧붙인다', () => {
+    const view = renderMessage(message({ content: '잘' }))
+    view.update(message({ content: '잘린 답', status: 'complete', truncated: true }))
+    // 아직 글자가 나오는 중에는 안내 상자가 없다
+    expect(view.article().textContent).not.toContain('길이 제한:')
+
+    advanceFrames(30)
+    expect(view.article().textContent).toContain('길이 제한: 답변이 길이 제한으로 중간에 끊겼습니다.')
+    expect(announce).toHaveBeenCalledWith('AI 응답: 잘린 답 안내: 답변이 길이 제한으로 중간에 끊겼습니다.', 'polite')
+  })
+
+  it('정상 완료에는 길이 제한 안내가 없다', () => {
+    const view = renderMessage(message({ content: '잘' }))
+    view.update(message({ content: '정상 답', status: 'complete' }))
+    advanceFrames(30)
+
+    expect(view.article().textContent).not.toContain('길이 제한')
   })
 })

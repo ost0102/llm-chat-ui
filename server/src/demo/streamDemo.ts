@@ -1,20 +1,42 @@
-import type { Response } from 'express'
-import { setTimeout as sleep } from 'node:timers/promises'
-import type { ChatScenario } from '../../../shared/chat.js'
-import { sendEvent } from '../sse.js'
+import type { ChatScenario, ChatStreamEvent } from '../../../shared/chat.js'
 import { MOCK_RESPONSES } from './mockResponses.js'
+
+/**
+ * signal이 abort되면 바로 예외로 끝나는 대기. node:timers/promises의 setTimeout과 같은 동작이지만,
+ * 전역 setTimeout을 써서 테스트의 가짜 타이머로 40초 같은 긴 대기도 즉시 진행할 수 있다.
+ */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason)
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
 
 const DELAY_MS: Record<ChatScenario, number> = {
   normal: 30,
   slow: 300,
   error: 30,
   stall: 30,
+  thinking: 30,
+  length: 30,
 }
 
-// 클라이언트 무응답 타임아웃(30초)보다 길게 멈춰서 타임아웃 처리를 확인한다.
-const STALL_MS = 35_000
+// stall: 클라이언트 무응답 타임아웃(30초)보다 길게 멈춰서 타임아웃 처리를 확인한다.
+export const STALL_MS = 35_000
 const STALL_AFTER_CHUNKS = 8
 const ERROR_AT_RATIO = 0.4
+// thinking: 추론형 모델처럼 첫 글자 전에 오래 생각한다. 30초를 넘겨도 "생각 중" 이벤트 덕분에 타임아웃되지 않아야 한다.
+export const THINKING_DELAY_MS = 40_000
+// length: 최대 출력 길이에 걸린 것처럼 이 지점에서 done(length)로 끝낸다.
+const LENGTH_AT_RATIO = 0.6
 
 // 실제 LLM처럼 몇 글자씩 묶어서 보낸다. 고정 패턴이라 테스트 결과가 매번 같다.
 const CHUNK_SIZES = [3, 1, 4, 2, 5]
@@ -39,36 +61,37 @@ function pickMockResponse(): string {
   return response
 }
 
-export async function streamDemoResponse(
-  res: Response,
+/**
+ * 데모 응답을 이벤트 스트림으로 만든다. 실제 API 모드의 toChatEvents와 같은 형태라
+ * 전송·"생각 중" 신호·중단 처리를 라우트에서 똑같이 할 수 있다.
+ * signal이 abort되면 대기 중인 sleep이 곧바로 예외를 던져 스트림이 끝난다.
+ */
+export async function* demoEvents(
   scenario: ChatScenario,
   signal: AbortSignal,
-): Promise<void> {
-  const chunks = splitIntoChunks(pickMockResponse())
+  text: string = pickMockResponse(),
+): AsyncGenerator<ChatStreamEvent> {
+  const chunks = splitIntoChunks(text)
   const errorAt = Math.floor(chunks.length * ERROR_AT_RATIO)
-  let sent = 0
+  const lengthAt = Math.floor(chunks.length * LENGTH_AT_RATIO)
 
-  try {
-    for (const chunk of chunks) {
-      if (scenario === 'error' && sent === errorAt) {
-        await sendEvent(
-          res,
-          { event: 'error', data: { code: 'STREAM_FAILED', message: '응답을 생성하는 중 문제가 발생했습니다. (데모 오류)' } },
-          signal,
-        )
-        return
-      }
-      if (scenario === 'stall' && sent === STALL_AFTER_CHUNKS) {
-        await sleep(STALL_MS, undefined, { signal })
-      }
+  if (scenario === 'thinking') await sleep(THINKING_DELAY_MS, signal)
 
-      await sleep(DELAY_MS[scenario], undefined, { signal })
-      await sendEvent(res, { event: 'delta', data: { text: chunk } }, signal)
-      sent++
+  for (const [sent, chunk] of chunks.entries()) {
+    if (scenario === 'error' && sent === errorAt) {
+      yield { event: 'error', data: { code: 'STREAM_FAILED', message: '응답을 생성하는 중 문제가 발생했습니다. (데모 오류)' } }
+      return
     }
-    await sendEvent(res, { event: 'done', data: { finishReason: 'stop' } }, signal)
-  } catch (error) {
-    if (!signal.aborted) throw error
-    console.log(`[chat] 클라이언트 연결 종료 → 전송 중단 (${sent}/${chunks.length} 청크 전송됨)`)
+    if (scenario === 'length' && sent === lengthAt) {
+      yield { event: 'done', data: { finishReason: 'length' } }
+      return
+    }
+    if (scenario === 'stall' && sent === STALL_AFTER_CHUNKS) {
+      await sleep(STALL_MS, signal)
+    }
+
+    await sleep(DELAY_MS[scenario], signal)
+    yield { event: 'delta', data: { text: chunk } }
   }
+  yield { event: 'done', data: { finishReason: 'stop' } }
 }

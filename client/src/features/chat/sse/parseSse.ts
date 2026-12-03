@@ -56,6 +56,9 @@ function toChatStreamEvent(eventName: string, rawData: string): ChatStreamEvent 
     case 'delta':
       if (typeof fields.text === 'string') return { event: 'delta', data: { text: fields.text } }
       break
+    case 'thinking':
+      if (typeof fields.elapsedMs === 'number') return { event: 'thinking', data: { elapsedMs: fields.elapsedMs } }
+      break
     case 'done':
       if (fields.finishReason === 'stop' || fields.finishReason === 'length') {
         return { event: 'done', data: { finishReason: fields.finishReason } }

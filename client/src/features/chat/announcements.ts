@@ -24,19 +24,23 @@ export function toSpokenText(markdown: string): string {
     .trim()
 }
 
+export const TRUNCATED_NOTE = '안내: 답변이 길이 제한으로 중간에 끊겼습니다.'
+
 /** 화면 출력이 끝난 메시지에 대해 스크린리더로 알릴 문장과 채널 (설계 문서의 안내 표 기준) */
 export function describeCompletion(message: Message): { text: string; politeness: Politeness } {
   switch (message.status) {
     case 'complete': {
       const spoken = toSpokenText(message.content)
-      if (spoken === '') return { text: 'AI 응답이 비어 있습니다.', politeness: 'polite' }
+      // 길이 제한으로 끊긴 답은 그 사실을 함께 알린다. "안내:"를 붙여 답변 내용과 구분되게 한다.
+      const truncatedNote = message.truncated ? ` ${TRUNCATED_NOTE}` : ''
+      if (spoken === '') return { text: `AI 응답이 비어 있습니다.${truncatedNote}`, politeness: 'polite' }
       if (spoken.length > MAX_SPOKEN_LENGTH) {
         return {
-          text: 'AI 응답이 완료되었습니다. 내용이 길어 최신 응답으로 이동 버튼으로 처음부터 읽을 수 있습니다.',
+          text: `AI 응답이 완료되었습니다.${truncatedNote} 내용이 길어 최신 응답으로 이동 버튼으로 처음부터 읽을 수 있습니다.`,
           politeness: 'polite',
         }
       }
-      return { text: `AI 응답: ${spoken}`, politeness: 'polite' }
+      return { text: `AI 응답: ${spoken}${truncatedNote}`, politeness: 'polite' }
     }
     case 'stopped':
       return { text: '응답 생성을 중단했습니다.', politeness: 'polite' }
