@@ -5,6 +5,9 @@ dist/
 .env.*
 !.env.example
 
+# vercel CLI가 만드는 프로젝트 연결 정보
+.vercel
+
 # Playwright
 /test-results/
 /playwright-report/

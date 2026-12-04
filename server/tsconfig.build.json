@@ -1,0 +1,7 @@
+{
+  // Vercel 배포 빌드용 (vercel.json의 buildCommand). 테스트 파일은 컴파일하지 않는다.
+  // dist에 *.test.js가 생기면 로컬에서 vitest가 같은 테스트를 두 번 실행한다.
+  // 타입 검사는 tsconfig.json(npm run typecheck)이 테스트까지 포함해서 한다.
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.test.ts"]
+}

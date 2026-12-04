@@ -47,6 +47,15 @@ test.describe('테마 전환', () => {
 
 test.describe('첫 화면 깜빡임 방지', () => {
   // 메인 스크립트(React)를 막은 채 열어서, 인라인 스크립트만으로 첫 화면에 테마가 적용되는지 본다.
+  // 막는 경로 /src/main.tsx는 개발 서버(Vite)에만 있다. 배포 주소는 빌드 결과(/assets/index-*.js)라
+  // 아무것도 막히지 않고 React까지 실행된 뒤 검사하게 되어, 실패해야 할 상황에서도 통과할 수 있다.
+  // 그래서 배포 주소(E2E_BASE_URL)로 실행할 때는 통과 대신 건너뜀으로 표시한다.
+  // 배포 환경에서는 scripts/check-deployment.mjs가 인라인 스크립트 위치를 확인한다.
+  test.skip(
+    Boolean(process.env.E2E_BASE_URL),
+    '배포 주소에는 개발 서버의 /src/main.tsx가 없어 메인 스크립트를 막을 수 없음 (로컬에서만 검사)',
+  )
+
   test('저장된 "어둡게"는 React가 실행되기 전부터 다크이고, React 후와 바탕색이 같다', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'))

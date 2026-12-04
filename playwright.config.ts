@@ -4,11 +4,18 @@ import { defineConfig, devices } from '@playwright/test'
 const SERVER_PORT = 8799
 const CLIENT_PORT = 5199
 
+// 배포된 주소로 실행할 때: E2E_BASE_URL=https://… npm run test:e2e
+// 이때는 로컬 서버를 띄우지 않는다. Vercel 미리보기(Preview)처럼 보호된 주소는
+// VERCEL_AUTOMATION_BYPASS_SECRET(프로젝트의 Protection Bypass for Automation 값)을 함께 주면 헤더로 통과한다.
+const deployedUrl = process.env.E2E_BASE_URL
+const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+
 export default defineConfig({
   testDir: './e2e',
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: `http://localhost:${CLIENT_PORT}`,
+    baseURL: deployedUrl ?? `http://localhost:${CLIENT_PORT}`,
+    extraHTTPHeaders: bypassSecret ? { 'x-vercel-protection-bypass': bypassSecret } : undefined,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -39,7 +46,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' },
     },
   ],
-  webServer: [
+  webServer: deployedUrl ? undefined : [
     {
       command: 'npx tsx src/index.ts',
       cwd: 'server',
