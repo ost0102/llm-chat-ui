@@ -1,5 +1,6 @@
 // Vercel 배포 진입점 (vercel.json의 server 서비스 entrypoint). 로컬 개발과 테스트는 index.ts를 쓴다.
-// 빌드에서 tsc로 dist/server/src/vercel.js로 컴파일되고, Vercel은 default export한 Express 앱을 함수로 실행한다.
+// TypeScript 변환은 Vercel이 하고, default export한 Express 앱을 함수로 실행한다.
+// 이 파일이 가져오는 ../../shared(서비스 폴더 밖)도 함께 변환·포함되어야 한다. (docs/deployment.md)
 //
 // 공개 데모는 항상 데모 모드다. DEMO_MODE 환경 변수를 읽지 않으므로, 값이 없거나 실수로 false로 두어도
 // 실제 API를 호출하지 않는다. 확인: GET /api/health → {"status":"ok","demoMode":true}

@@ -10,8 +10,8 @@
     "server": {
       "root": "server",
       "framework": "express",
-      "buildCommand": "npx tsc -p tsconfig.build.json",
-      "entrypoint": "dist/server/src/vercel.js"
+      "buildCommand": "npx tsc --noEmit",
+      "entrypoint": "src/vercel.ts"
     }
   },
   "rewrites": [
